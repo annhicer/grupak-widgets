@@ -637,11 +637,11 @@
           headers["Content-Type"] = "application/json";
         }
         const res = await fetch(API_BASE + path, { ...opts, headers });
-        if (res.status === 401) {
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401 && path !== "/api/auth/login") {
           logout();
           throw new Error("Sesión expirada");
         }
-        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Error HTTP " + res.status);
         return data;
       }
