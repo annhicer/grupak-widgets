@@ -1,5 +1,6 @@
 /**
  * Grupak Forms & Routing API — Cloudflare Worker + D1 + Resend
+ * Multi-user auth (PBKDF2 + JWT), role permissions (admin/editor/lectura), and Audit Log
  */
 
 const CORS_HEADERS = {
@@ -8,7 +9,8 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const MAX_ATTACHMENT_BYTES = 1.5 * 1024 * 1024; // 1.5 MB safe limit for D1 + Resend
+const MAX_ATTACHMENT_BYTES = 1.5 * 1024 * 1024;
+const VALID_ROLES = new Set(["admin", "editor", "lectura"]);
 
 const FIELD_LABELS = {
   form_type: "Tipo de formulario",
@@ -82,24 +84,40 @@ function arrayBufferToBase64(buffer) {
 function base64ToUint8Array(base64) {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
 
-// --- Lightweight HMAC-SHA256 Token Auth ---
+// --- Password Hashing (PBKDF2-SHA256) ---
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256);
+  return `pbkdf2:100000:${arrayBufferToBase64(salt)}:${arrayBufferToBase64(bits)}`;
+}
+
+async function verifyPassword(password, stored) {
+  if (!password || !stored || !stored.startsWith("pbkdf2:")) return false;
+  const parts = stored.split(":");
+  if (parts.length !== 4) return false;
+  const iterations = Number(parts[1]);
+  const salt = base64ToUint8Array(parts[2]);
+  const expected = parts[3];
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
+  const actual = arrayBufferToBase64(bits);
+  if (actual.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+// --- JWT Auth ---
 async function signToken(payloadObj, secret) {
   const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" })).replace(/=+$/, "");
   const body = btoa(JSON.stringify(payloadObj)).replace(/=+$/, "");
   const data = `${header}.${body}`;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sigBuf = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
   const sig = arrayBufferToBase64(sigBuf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${data}.${sig}`;
@@ -110,16 +128,9 @@ async function verifyToken(token, secret) {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [header, body, sig] = parts;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"]
-  );
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   const padSig = sig.replace(/-/g, "+").replace(/_/g, "/") + "==".slice(0, (4 - (sig.length % 4)) % 4);
-  const sigBytes = base64ToUint8Array(padSig);
-  const valid = await crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(`${header}.${body}`));
+  const valid = await crypto.subtle.verify("HMAC", key, base64ToUint8Array(padSig), new TextEncoder().encode(`${header}.${body}`));
   if (!valid) return null;
   const padBody = body.replace(/-/g, "+").replace(/_/g, "/") + "==".slice(0, (4 - (body.length % 4)) % 4);
   const payload = JSON.parse(atob(padBody));
@@ -127,12 +138,46 @@ async function verifyToken(token, secret) {
   return payload;
 }
 
-async function requireAdmin(request, env) {
+async function requireAuth(request, env) {
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD || "";
-  if (!secret) return null;
-  return await verifyToken(token, secret);
+  if (!secret || !token) return null;
+  const claims = await verifyToken(token, secret);
+  if (!claims || !claims.sub) return null;
+  const dbUser = await env.DB.prepare("SELECT id, email, name, role, active FROM users WHERE id = ?").bind(claims.sub).first();
+  if (!dbUser || !dbUser.active) return null;
+  return dbUser;
+}
+
+function hasRole(user, roles) {
+  return Boolean(user && roles.includes(user.role));
+}
+
+// --- Audit Logger ---
+async function logAudit(db, user, action, targetType, targetId, summary, details = {}) {
+  try {
+    const id = "aud_" + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+    await db
+      .prepare(
+        `INSERT INTO audit_logs (id, user_id, user_email, user_name, action, target_type, target_id, summary, details_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        id,
+        user.id,
+        user.email,
+        user.name,
+        action,
+        targetType || "",
+        targetId || "",
+        summary,
+        JSON.stringify(details || {})
+      )
+      .run();
+  } catch (err) {
+    console.error(JSON.stringify({ event: "audit_log_error", message: err.message }));
+  }
 }
 
 // --- Routing Rule Evaluation ---
@@ -154,20 +199,11 @@ async function resolveRoutingRule(db, formType, payload) {
     const matchValues = JSON.parse(rule.match_values || "[]");
     const recipients = JSON.parse(rule.recipients || "[]").filter(Boolean);
     const cc = JSON.parse(rule.cc || "[]").filter(Boolean);
-
-    if (rule.match_field === "*" || matchValues.includes("*")) {
-      return { rule, recipients, cc };
-    }
-
+    if (rule.match_field === "*" || matchValues.includes("*")) return { rule, recipients, cc };
     const fieldVal = normalizeStr(payload[rule.match_field]);
     if (!fieldVal) continue;
-
-    const matched = matchValues.some((v) => normalizeStr(v) === fieldVal);
-    if (matched) {
-      return { rule, recipients, cc };
-    }
+    if (matchValues.some((v) => normalizeStr(v) === fieldVal)) return { rule, recipients, cc };
   }
-
   return { rule: null, recipients: [], cc: [] };
 }
 
@@ -179,7 +215,6 @@ function buildEmailHtml(submissionId, formType, ruleLabel, payload, attachmentNa
     trabajo: "Solicitud de Bolsa de Trabajo",
   };
   const title = formTitles[formType] || "Nuevo contacto web";
-
   const skipKeys = new Set(["_gotcha", "consent_text", "source", "campaign_id", "campaign_name"]);
   const rows = Object.entries(payload)
     .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== "")
@@ -224,12 +259,8 @@ function buildEmailHtml(submissionId, formType, ruleLabel, payload, attachmentNa
 }
 
 async function sendViaResend(env, { to, cc, replyTo, subject, html, attachment }) {
-  if (!env.RESEND_API_KEY) {
-    return { ok: false, error: "RESEND_API_KEY no está configurada en el Worker." };
-  }
-  if (!to || !to.length) {
-    return { ok: false, error: "No hay correos de destino configurados para esta regla." };
-  }
+  if (!env.RESEND_API_KEY) return { ok: false, error: "RESEND_API_KEY no está configurada en el Worker." };
+  if (!to || !to.length) return { ok: false, error: "No hay correos de destino configurados para esta regla." };
 
   const from = env.FROM_EMAIL || "Grupak Web <notificaciones@grupak.com.mx>";
   const body = { from, to, subject, html };
@@ -242,46 +273,32 @@ async function sendViaResend(env, { to, cc, replyTo, subject, html, attachment }
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { ok: false, error: data.message || `Resend HTTP ${res.status}` };
-    }
+    if (!res.ok) return { ok: false, error: data.message || `Resend HTTP ${res.status}` };
     return { ok: true, id: data.id || "" };
   } catch (err) {
     return { ok: false, error: err.message || "Error de red al conectar con Resend" };
   }
 }
 
-// --- CSV Helper ---
 function csvCell(val) {
   const s = String(val ?? "");
-  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function buildFilterQuery(url) {
   const params = [];
   const where = [];
-  const formType = url.searchParams.get("form_type");
-  const producto = url.searchParams.get("producto");
-  const ubicacion = url.searchParams.get("ubicacion");
-  const emailStatus = url.searchParams.get("email_status");
-  const leadStatus = url.searchParams.get("lead_status");
-  const from = url.searchParams.get("from");
-  const to = url.searchParams.get("to");
-  const q = url.searchParams.get("q");
-
-  if (formType) { where.push("form_type = ?"); params.push(formType); }
-  if (producto) { where.push("producto = ?"); params.push(producto); }
-  if (ubicacion) { where.push("ubicacion = ?"); params.push(ubicacion); }
-  if (emailStatus) { where.push("email_status = ?"); params.push(emailStatus); }
-  if (leadStatus) { where.push("lead_status = ?"); params.push(leadStatus); }
+  const add = (col, key) => { const v = url.searchParams.get(key); if (v) { where.push(`${col} = ?`); params.push(v); } };
+  add("form_type", "form_type");
+  add("producto", "producto");
+  add("ubicacion", "ubicacion");
+  add("email_status", "email_status");
+  add("lead_status", "lead_status");
+  const from = url.searchParams.get("from"), to = url.searchParams.get("to"), q = url.searchParams.get("q");
   if (from) { where.push("created_at >= ?"); params.push(from + " 00:00:00"); }
   if (to) { where.push("created_at <= ?"); params.push(to + " 23:59:59"); }
   if (q) {
@@ -289,17 +306,12 @@ function buildFilterQuery(url) {
     const like = `%${q}%`;
     params.push(like, like, like, like, like);
   }
-  return {
-    clause: where.length ? "WHERE " + where.join(" AND ") : "",
-    params,
-  };
+  return { clause: where.length ? "WHERE " + where.join(" AND ") : "", params };
 }
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
 
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -312,10 +324,11 @@ export default {
           service: "grupak-forms-api",
           resend_configured: Boolean(env.RESEND_API_KEY),
           from_email: env.FROM_EMAIL || "",
+          multi_user: true,
         });
       }
 
-      // --- Public Submission ---
+      // --- Public Form Submission ---
       if (path === "/api/submissions" && request.method === "POST") {
         let payload = {};
         let attachment = { name: "", type: "", size: 0, b64: "" };
@@ -329,12 +342,11 @@ export default {
                 if (v.size > MAX_ATTACHMENT_BYTES) {
                   return json({ ok: false, error: "El archivo adjunto excede el tamaño máximo permitido (1.5 MB)." }, 400);
                 }
-                const buf = await v.arrayBuffer();
                 attachment = {
                   name: v.name,
                   type: v.type || "application/octet-stream",
                   size: v.size,
-                  b64: arrayBufferToBase64(buf),
+                  b64: arrayBufferToBase64(await v.arrayBuffer()),
                 };
               }
             } else {
@@ -345,7 +357,6 @@ export default {
           payload = await request.json().catch(() => ({}));
         }
 
-        // Honeypot check
         if (payload._gotcha && String(payload._gotcha).trim() !== "") {
           return json({ ok: true, id: "ignored", email_sent: true });
         }
@@ -355,10 +366,7 @@ export default {
           return json({ ok: false, error: "Tipo de formulario inválido." }, 400);
         }
 
-        const nombre = String(
-          payload.nombre_completo ||
-          `${payload.nombre || ""} ${payload.apellido || ""}`.trim()
-        ).trim();
+        const nombre = String(payload.nombre_completo || `${payload.nombre || ""} ${payload.apellido || ""}`.trim()).trim();
         const empresa = String(payload.nombre_empresa || payload.empresa || "").trim();
         const correo = String(payload.correo_principal || payload.correo || "").trim();
         const telefono = String(payload.telefono_principal || payload.telefono || "").trim();
@@ -371,20 +379,13 @@ export default {
         const area = String(payload.area_interes || "").trim();
         const lang = String(payload.lang || "es").trim().toLowerCase() === "en" ? "en" : "es";
 
-        if (!nombre || !correo) {
-          return json({ ok: false, error: "Nombre y correo electrónico son obligatorios." }, 400);
-        }
-        if (formType === "contacto" && !producto) {
-          return json({ ok: false, error: "Selecciona un producto de interés." }, 400);
-        }
-        if (formType === "trabajo" && !ubicacion) {
-          return json({ ok: false, error: "Selecciona una ubicación de interés." }, 400);
-        }
+        if (!nombre || !correo) return json({ ok: false, error: "Nombre y correo electrónico son obligatorios." }, 400);
+        if (formType === "contacto" && !producto) return json({ ok: false, error: "Selecciona un producto de interés." }, 400);
+        if (formType === "trabajo" && !ubicacion) return json({ ok: false, error: "Selecciona una ubicación de interés." }, 400);
 
         const { rule, recipients, cc } = await resolveRoutingRule(env.DB, formType, payload);
         const id = "gpk_" + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
 
-        // 1. Always persist to D1 FIRST so no lead is ever lost
         await env.DB.prepare(
           `INSERT INTO submissions (
             id, form_type, lang, nombre, empresa, correo, telefono, pais, estado,
@@ -404,29 +405,20 @@ export default {
           )
           .run();
 
-        // 2. Send email via Resend
         const subjectPrefix = rule ? rule.label : `Formulario ${formType}`;
-        const subject = `[Grupak Web] ${subjectPrefix} — ${empresa || nombre}`;
-        const html = buildEmailHtml(id, formType, rule ? rule.label : "", payload, attachment.name);
-
         const emailRes = await sendViaResend(env, {
           to: recipients,
           cc,
           replyTo: correo,
-          subject,
-          html,
+          subject: `[Grupak Web] ${subjectPrefix} — ${empresa || nombre}`,
+          html: buildEmailHtml(id, formType, rule ? rule.label : "", payload, attachment.name),
           attachment,
         });
 
         if (!emailRes.ok) {
-          await env.DB.prepare(
-            "UPDATE submissions SET email_status = 'failed', email_error = ? WHERE id = ?"
-          )
+          await env.DB.prepare("UPDATE submissions SET email_status = 'failed', email_error = ? WHERE id = ?")
             .bind(emailRes.error, id)
             .run();
-
-          console.error(JSON.stringify({ event: "email_failed", id, formType, error: emailRes.error }));
-
           return json(
             {
               ok: false,
@@ -440,45 +432,71 @@ export default {
           );
         }
 
-        await env.DB.prepare(
-          "UPDATE submissions SET email_status = 'sent', email_provider_id = ? WHERE id = ?"
-        )
+        await env.DB.prepare("UPDATE submissions SET email_status = 'sent', email_provider_id = ? WHERE id = ?")
           .bind(emailRes.id, id)
           .run();
 
-        console.log(JSON.stringify({ event: "submission_sent", id, formType, rule: rule?.id, count: recipients.length }));
+        return json({ ok: true, saved: true, id, email_sent: true, matched_rule: rule ? rule.label : null });
+      }
+
+      // --- Multi-user Login ---
+      if (path === "/api/auth/login" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        if (!email || !password) {
+          return json({ ok: false, error: "Ingresa tu correo y contraseña." }, 400);
+        }
+
+        const user = await env.DB.prepare("SELECT * FROM users WHERE lower(email) = ?").bind(email).first();
+        if (!user || !user.active) {
+          return json({ ok: false, error: "Correo o contraseña incorrectos." }, 401);
+        }
+
+        const ok = await verifyPassword(password, user.password_hash);
+        if (!ok) {
+          return json({ ok: false, error: "Correo o contraseña incorrectos." }, 401);
+        }
+
+        await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
+        const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
+        const token = await signToken(
+          { sub: user.id, email: user.email, name: user.name, role: user.role, exp: Date.now() + 7 * 86400 * 1000 },
+          secret
+        );
+
+        await logAudit(env.DB, user, "login", "user", user.id, `Inicio de sesión de ${user.email}`);
 
         return json({
           ok: true,
-          saved: true,
-          id,
-          email_sent: true,
-          matched_rule: rule ? rule.label : null,
+          token,
+          user: { id: user.id, email: user.email, name: user.name, role: user.role },
         });
-      }
-
-      // --- Admin Auth Login ---
-      if (path === "/api/auth/login" && request.method === "POST") {
-        const { password } = await request.json().catch(() => ({}));
-        if (!env.ADMIN_PASSWORD) {
-          return json({ ok: false, error: "ADMIN_PASSWORD no configurado en el Worker." }, 500);
-        }
-        if (!password || password !== env.ADMIN_PASSWORD) {
-          return json({ ok: false, error: "Contraseña incorrecta." }, 401);
-        }
-        const secret = env.SESSION_SECRET || env.ADMIN_PASSWORD;
-        const token = await signToken(
-          { role: "admin", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 },
-          secret
-        );
-        return json({ ok: true, token });
       }
 
       // --- Protected Admin Routes ---
       if (path.startsWith("/api/admin/")) {
-        const user = await requireAdmin(request, env);
-        if (!user) {
-          return json({ ok: false, error: "No autorizado." }, 401);
+        const user = await requireAuth(request, env);
+        if (!user) return json({ ok: false, error: "Sesión no válida o expirada." }, 401);
+
+        // GET /api/admin/me
+        if (path === "/api/admin/me" && request.method === "GET") {
+          return json({ ok: true, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+        }
+
+        // POST /api/admin/me/password
+        if (path === "/api/admin/me/password" && request.method === "POST") {
+          const b = await request.json().catch(() => ({}));
+          const currentPass = String(b.current_password || "");
+          const newPass = String(b.new_password || "");
+          if (newPass.length < 8) return json({ ok: false, error: "La nueva contraseña debe tener al menos 8 caracteres." }, 400);
+          const fullUser = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ?").bind(user.id).first();
+          const valid = await verifyPassword(currentPass, fullUser?.password_hash || "");
+          if (!valid) return json({ ok: false, error: "Tu contraseña actual es incorrecta." }, 400);
+          const newHash = await hashPassword(newPass);
+          await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(newHash, user.id).run();
+          await logAudit(env.DB, user, "user_password_changed", "user", user.id, `${user.email} cambió su contraseña`);
+          return json({ ok: true });
         }
 
         // GET /api/admin/submissions
@@ -487,18 +505,14 @@ export default {
           const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
           const { clause, params } = buildFilterQuery(url);
 
-          const countRes = await env.DB.prepare(`SELECT COUNT(*) as total FROM submissions ${clause}`)
-            .bind(...params)
-            .first();
+          const countRes = await env.DB.prepare(`SELECT COUNT(*) as total FROM submissions ${clause}`).bind(...params).first();
           const failedRes = await env.DB.prepare(`SELECT COUNT(*) as failed FROM submissions WHERE email_status = 'failed'`).first();
-
           const rows = await env.DB.prepare(
             `SELECT id, created_at, form_type, lang, nombre, empresa, correo, telefono, pais, estado,
                     producto, categoria, especialidad, ubicacion, area, matched_rule_id, matched_rule_label,
                     routed_to, email_status, email_error, lead_status, notes, attachment_name, attachment_size,
                     landing_url, utm_source, utm_medium, utm_campaign
-             FROM submissions ${clause}
-             ORDER BY created_at DESC LIMIT ? OFFSET ?`
+             FROM submissions ${clause} ORDER BY created_at DESC LIMIT ? OFFSET ?`
           )
             .bind(...params, limit, offset)
             .all();
@@ -507,10 +521,7 @@ export default {
             ok: true,
             total: countRes?.total || 0,
             failed_emails: failedRes?.failed || 0,
-            items: (rows.results || []).map((r) => ({
-              ...r,
-              routed_to: JSON.parse(r.routed_to || "[]"),
-            })),
+            items: (rows.results || []).map((r) => ({ ...r, routed_to: JSON.parse(r.routed_to || "[]") })),
           });
         }
 
@@ -532,19 +543,23 @@ export default {
             "Regla aplicada", "Correos destino", "Estatus correo", "Estatus lead", "Notas",
             "Adjunto", "UTM Source", "UTM Medium", "UTM Campaign", "Detalle completo (JSON)"
           ];
-
+          const items = rows.results || [];
           const lines = [headers.map(csvCell).join(",")];
-          for (const r of rows.results || []) {
-            const routed = JSON.parse(r.routed_to || "[]").join("; ");
+          for (const r of items) {
             lines.push(
               [
                 r.id, r.created_at, r.form_type, r.lang, r.nombre, r.empresa, r.correo, r.telefono,
                 r.pais, r.estado, r.producto, r.categoria, r.especialidad, r.ubicacion, r.area,
-                r.matched_rule_label, routed, r.email_status, r.lead_status, r.notes,
-                r.attachment_name, r.utm_source, r.utm_medium, r.utm_campaign, r.payload_json
+                r.matched_rule_label, JSON.parse(r.routed_to || "[]").join("; "), r.email_status,
+                r.lead_status, r.notes, r.attachment_name, r.utm_source, r.utm_medium, r.utm_campaign, r.payload_json
               ].map(csvCell).join(",")
             );
           }
+
+          await logAudit(env.DB, user, "csv_exported", "submissions", "", `Exportó CSV (${items.length} registros)`, {
+            count: items.length,
+            filters: Object.fromEntries(url.searchParams.entries()),
+          });
 
           return new Response("\uFEFF" + lines.join("\r\n"), {
             status: 200,
@@ -586,7 +601,7 @@ export default {
           });
         }
 
-        // GET /api/admin/submissions/:id
+        // Submissions by ID
         const subMatch = path.match(/^\/api\/admin\/submissions\/([^/]+)$/);
         if (subMatch && request.method === "GET") {
           const row = await env.DB.prepare(
@@ -600,70 +615,70 @@ export default {
           if (!row) return json({ ok: false, error: "Registro no encontrado." }, 404);
           return json({
             ok: true,
-            item: {
-              ...row,
-              routed_to: JSON.parse(row.routed_to || "[]"),
-              payload: JSON.parse(row.payload_json || "{}"),
-            },
+            item: { ...row, routed_to: JSON.parse(row.routed_to || "[]"), payload: JSON.parse(row.payload_json || "{}") },
           });
         }
 
-        // PATCH /api/admin/submissions/:id
         if (subMatch && request.method === "PATCH") {
+          if (!hasRole(user, ["admin", "editor"])) return json({ ok: false, error: "Sin permisos para editar." }, 403);
+          const prev = await env.DB.prepare("SELECT lead_status, notes, nombre FROM submissions WHERE id = ?").bind(subMatch[1]).first();
+          if (!prev) return json({ ok: false, error: "Registro no encontrado." }, 404);
           const body = await request.json().catch(() => ({}));
-          const leadStatus = body.lead_status;
-          const notes = body.notes;
-          const updates = [];
-          const vals = [];
-          if (leadStatus !== undefined) { updates.push("lead_status = ?"); vals.push(String(leadStatus)); }
-          if (notes !== undefined) { updates.push("notes = ?"); vals.push(String(notes)); }
+          const updates = [], vals = [];
+          if (body.lead_status !== undefined) { updates.push("lead_status = ?"); vals.push(String(body.lead_status)); }
+          if (body.notes !== undefined) { updates.push("notes = ?"); vals.push(String(body.notes)); }
           if (!updates.length) return json({ ok: false, error: "Sin cambios." }, 400);
           vals.push(subMatch[1]);
           await env.DB.prepare(`UPDATE submissions SET ${updates.join(", ")} WHERE id = ?`).bind(...vals).run();
+          await logAudit(
+            env.DB, user, "submission_updated", "submission", subMatch[1],
+            `Actualizó seguimiento de ${prev.nombre} (${prev.lead_status} → ${body.lead_status ?? prev.lead_status})`,
+            { before: { lead_status: prev.lead_status, notes: prev.notes }, after: { lead_status: body.lead_status, notes: body.notes } }
+          );
           return json({ ok: true });
         }
 
         // POST /api/admin/submissions/:id/resend
         const resendMatch = path.match(/^\/api\/admin\/submissions\/([^/]+)\/resend$/);
         if (resendMatch && request.method === "POST") {
+          if (!hasRole(user, ["admin", "editor"])) return json({ ok: false, error: "Sin permisos para reenviar correos." }, 403);
           const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(resendMatch[1]).first();
           if (!row) return json({ ok: false, error: "Registro no encontrado." }, 404);
           const payload = JSON.parse(row.payload_json || "{}");
           const { rule, recipients, cc } = await resolveRoutingRule(env.DB, row.form_type, payload);
           const finalTo = recipients.length ? recipients : JSON.parse(row.routed_to || "[]");
           const subjectPrefix = rule ? rule.label : (row.matched_rule_label || `Formulario ${row.form_type}`);
-          const html = buildEmailHtml(row.id, row.form_type, subjectPrefix, payload, row.attachment_name);
           const emailRes = await sendViaResend(env, {
             to: finalTo,
             cc,
             replyTo: row.correo,
             subject: `[Grupak Web] ${subjectPrefix} — ${row.empresa || row.nombre}`,
-            html,
+            html: buildEmailHtml(row.id, row.form_type, subjectPrefix, payload, row.attachment_name),
             attachment: row.attachment_b64 ? { name: row.attachment_name, b64: row.attachment_b64 } : null,
           });
           if (!emailRes.ok) {
-            await env.DB.prepare("UPDATE submissions SET email_status = 'failed', email_error = ? WHERE id = ?")
-              .bind(emailRes.error, row.id)
-              .run();
+            await env.DB.prepare("UPDATE submissions SET email_status = 'failed', email_error = ? WHERE id = ?").bind(emailRes.error, row.id).run();
+            await logAudit(env.DB, user, "email_resent", "submission", row.id, `Intento fallido de reenvío para ${row.nombre}`, {
+              to: finalTo, error: emailRes.error, success: false,
+            });
             return json({ ok: false, error: emailRes.error }, 502);
           }
-          await env.DB.prepare(
-            "UPDATE submissions SET email_status = 'sent', email_error = '', email_provider_id = ?, routed_to = ? WHERE id = ?"
-          )
+          await env.DB.prepare("UPDATE submissions SET email_status = 'sent', email_error = '', email_provider_id = ?, routed_to = ? WHERE id = ?")
             .bind(emailRes.id, JSON.stringify(finalTo), row.id)
             .run();
+          await logAudit(env.DB, user, "email_resent", "submission", row.id, `Reenvió correo de ${row.nombre} a ${finalTo.length} destinatario(s)`, {
+            to: finalTo, provider_id: emailRes.id, success: true,
+          });
           return json({ ok: true, id: emailRes.id, routed_to: finalTo });
         }
 
         // GET /api/admin/submissions/:id/attachment
         const attMatch = path.match(/^\/api\/admin\/submissions\/([^/]+)\/attachment$/);
         if (attMatch && request.method === "GET") {
-          const row = await env.DB.prepare(
-            "SELECT attachment_name, attachment_type, attachment_b64 FROM submissions WHERE id = ?"
-          ).bind(attMatch[1]).first();
+          const row = await env.DB.prepare("SELECT attachment_name, attachment_type, attachment_b64 FROM submissions WHERE id = ?")
+            .bind(attMatch[1]).first();
           if (!row || !row.attachment_b64) return json({ ok: false, error: "Sin adjunto." }, 404);
-          const bytes = base64ToUint8Array(row.attachment_b64);
-          return new Response(bytes, {
+          return new Response(base64ToUint8Array(row.attachment_b64), {
             status: 200,
             headers: {
               "Content-Type": row.attachment_type || "application/octet-stream",
@@ -675,9 +690,7 @@ export default {
 
         // --- Routing Rules CRUD ---
         if (path === "/api/admin/rules" && request.method === "GET") {
-          const { results } = await env.DB.prepare(
-            "SELECT * FROM routing_rules ORDER BY form_type ASC, priority ASC, id ASC"
-          ).all();
+          const { results } = await env.DB.prepare("SELECT * FROM routing_rules ORDER BY form_type ASC, priority ASC, id ASC").all();
           return json({
             ok: true,
             rules: (results || []).map((r) => ({
@@ -691,33 +704,34 @@ export default {
         }
 
         if (path === "/api/admin/rules" && request.method === "POST") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores pueden crear reglas." }, 403);
           const b = await request.json().catch(() => ({}));
-          if (!b.label || !b.form_type || !b.match_field) {
-            return json({ ok: false, error: "Faltan campos requeridos (label, form_type, match_field)." }, 400);
-          }
+          if (!b.label || !b.form_type || !b.match_field) return json({ ok: false, error: "Faltan campos requeridos." }, 400);
           const id = b.id || "rule_" + crypto.randomUUID().slice(0, 8);
+          const matchValues = Array.isArray(b.match_values) ? b.match_values : [String(b.match_values || "*")];
+          const recipients = Array.isArray(b.recipients) ? b.recipients.filter(Boolean) : [];
+          const cc = Array.isArray(b.cc) ? b.cc.filter(Boolean) : [];
           await env.DB.prepare(
             `INSERT INTO routing_rules (id, label, form_type, match_field, match_values, recipients, cc, priority, active)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
-            .bind(
-              id,
-              String(b.label).trim(),
-              String(b.form_type).trim(),
-              String(b.match_field).trim(),
-              JSON.stringify(Array.isArray(b.match_values) ? b.match_values : [String(b.match_values || "*")]),
-              JSON.stringify(Array.isArray(b.recipients) ? b.recipients.filter(Boolean) : []),
-              JSON.stringify(Array.isArray(b.cc) ? b.cc.filter(Boolean) : []),
-              Number(b.priority ?? 50),
-              b.active === false ? 0 : 1
-            )
+            .bind(id, String(b.label).trim(), String(b.form_type).trim(), String(b.match_field).trim(), JSON.stringify(matchValues), JSON.stringify(recipients), JSON.stringify(cc), Number(b.priority ?? 50), b.active === false ? 0 : 1)
             .run();
+          await logAudit(env.DB, user, "rule_created", "rule", id, `Creó regla "${String(b.label).trim()}" (${recipients.length} destinatario(s))`, {
+            form_type: b.form_type, match_field: b.match_field, match_values: matchValues, recipients,
+          });
           return json({ ok: true, id }, 201);
         }
 
         const ruleMatch = path.match(/^\/api\/admin\/rules\/([^/]+)$/);
         if (ruleMatch && request.method === "PUT") {
+          if (!hasRole(user, ["admin", "editor"])) return json({ ok: false, error: "Sin permisos para editar reglas." }, 403);
+          const prev = await env.DB.prepare("SELECT * FROM routing_rules WHERE id = ?").bind(ruleMatch[1]).first();
+          if (!prev) return json({ ok: false, error: "Regla no encontrada." }, 404);
           const b = await request.json().catch(() => ({}));
+          const prevRecs = JSON.parse(prev.recipients || "[]");
+          const nextRecs = b.recipients !== undefined ? b.recipients.filter(Boolean) : prevRecs;
+
           await env.DB.prepare(
             `UPDATE routing_rules
              SET label = COALESCE(?, label),
@@ -736,19 +750,143 @@ export default {
               b.form_type !== undefined ? String(b.form_type).trim() : null,
               b.match_field !== undefined ? String(b.match_field).trim() : null,
               b.match_values !== undefined ? JSON.stringify(b.match_values) : null,
-              b.recipients !== undefined ? JSON.stringify(b.recipients.filter(Boolean)) : null,
+              b.recipients !== undefined ? JSON.stringify(nextRecs) : null,
               b.cc !== undefined ? JSON.stringify(b.cc.filter(Boolean)) : null,
               b.priority !== undefined ? Number(b.priority) : null,
               b.active !== undefined ? (b.active ? 1 : 0) : null,
               ruleMatch[1]
             )
             .run();
+
+          const added = nextRecs.filter((e) => !prevRecs.includes(e));
+          const removed = prevRecs.filter((e) => !nextRecs.includes(e));
+          const changes = [];
+          if (added.length) changes.push(`agregó ${added.join(", ")}`);
+          if (removed.length) changes.push(`quitó ${removed.join(", ")}`);
+          if (b.active !== undefined && Boolean(b.active) !== Boolean(prev.active)) {
+            changes.push(b.active ? "activó la regla" : "desactivó la regla");
+          }
+          const summary = changes.length
+            ? `En "${prev.label}": ${changes.join(" · ")}`
+            : `Editó regla "${prev.label}"`;
+
+          await logAudit(env.DB, user, "rule_updated", "rule", ruleMatch[1], summary, {
+            rule_label: prev.label,
+            added_recipients: added,
+            removed_recipients: removed,
+            before_active: Boolean(prev.active),
+            after_active: b.active !== undefined ? Boolean(b.active) : Boolean(prev.active),
+          });
           return json({ ok: true });
         }
 
         if (ruleMatch && request.method === "DELETE") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores pueden eliminar reglas." }, 403);
+          const prev = await env.DB.prepare("SELECT * FROM routing_rules WHERE id = ?").bind(ruleMatch[1]).first();
+          if (!prev) return json({ ok: false, error: "Regla no encontrada." }, 404);
           await env.DB.prepare("DELETE FROM routing_rules WHERE id = ?").bind(ruleMatch[1]).run();
+          await logAudit(env.DB, user, "rule_deleted", "rule", ruleMatch[1], `Eliminó regla "${prev.label}"`, {
+            deleted_rule: {
+              ...prev,
+              match_values: JSON.parse(prev.match_values || "[]"),
+              recipients: JSON.parse(prev.recipients || "[]"),
+            },
+          });
           return json({ ok: true });
+        }
+
+        // --- Users Management (Admin Only) ---
+        if (path === "/api/admin/users" && request.method === "GET") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores." }, 403);
+          const { results } = await env.DB.prepare(
+            "SELECT id, email, name, role, active, created_at, last_login_at FROM users ORDER BY created_at ASC"
+          ).all();
+          return json({ ok: true, users: (results || []).map((u) => ({ ...u, active: Boolean(u.active) })) });
+        }
+
+        if (path === "/api/admin/users" && request.method === "POST") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores." }, 403);
+          const b = await request.json().catch(() => ({}));
+          const email = String(b.email || "").trim().toLowerCase();
+          const name = String(b.name || "").trim();
+          const password = String(b.password || "");
+          const role = VALID_ROLES.has(b.role) ? b.role : "editor";
+          if (!email || !email.includes("@") || !name || password.length < 8) {
+            return json({ ok: false, error: "Correo válido, nombre y contraseña (mín. 8 caracteres) son obligatorios." }, 400);
+          }
+          const exists = await env.DB.prepare("SELECT id FROM users WHERE lower(email) = ?").bind(email).first();
+          if (exists) return json({ ok: false, error: "Ya existe un usuario con ese correo." }, 409);
+          const id = "usr_" + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+          const hash = await hashPassword(password);
+          await env.DB.prepare("INSERT INTO users (id, email, name, password_hash, role, active) VALUES (?, ?, ?, ?, ?, 1)")
+            .bind(id, email, name, hash, role)
+            .run();
+          await logAudit(env.DB, user, "user_created", "user", id, `Creó usuario ${email} (${role})`, { email, name, role });
+          return json({ ok: true, id }, 201);
+        }
+
+        const userMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/);
+        if (userMatch && request.method === "PUT") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores." }, 403);
+          const targetId = userMatch[1];
+          const prev = await env.DB.prepare("SELECT id, email, name, role, active FROM users WHERE id = ?").bind(targetId).first();
+          if (!prev) return json({ ok: false, error: "Usuario no encontrado." }, 404);
+          const b = await request.json().catch(() => ({}));
+          if (targetId === user.id && b.active === false) {
+            return json({ ok: false, error: "No puedes desactivar tu propio usuario." }, 400);
+          }
+          const nextName = b.name !== undefined ? String(b.name).trim() : prev.name;
+          const nextRole = b.role !== undefined && VALID_ROLES.has(b.role) ? b.role : prev.role;
+          const nextActive = b.active !== undefined ? (b.active ? 1 : 0) : prev.active;
+
+          if (b.password && String(b.password).length >= 8) {
+            const hash = await hashPassword(String(b.password));
+            await env.DB.prepare("UPDATE users SET name = ?, role = ?, active = ?, password_hash = ? WHERE id = ?")
+              .bind(nextName, nextRole, nextActive, hash, targetId)
+              .run();
+          } else {
+            await env.DB.prepare("UPDATE users SET name = ?, role = ?, active = ? WHERE id = ?")
+              .bind(nextName, nextRole, nextActive, targetId)
+              .run();
+          }
+
+          const changes = [];
+          if (nextRole !== prev.role) changes.push(`rol ${prev.role} → ${nextRole}`);
+          if (Boolean(nextActive) !== Boolean(prev.active)) changes.push(nextActive ? "activado" : "desactivado");
+          if (b.password && String(b.password).length >= 8) changes.push("contraseña restablecida");
+          if (nextName !== prev.name) changes.push(`nombre → ${nextName}`);
+          await logAudit(
+            env.DB, user, "user_updated", "user", targetId,
+            `Modificó usuario ${prev.email}${changes.length ? ": " + changes.join(", ") : ""}`,
+            { email: prev.email, changes }
+          );
+          return json({ ok: true });
+        }
+
+        // --- Audit Logs (Admin Only) ---
+        if (path === "/api/admin/audit" && request.method === "GET") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores pueden ver la bitácora." }, 403);
+          const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 50)));
+          const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
+          const where = [], params = [];
+          const uEmail = url.searchParams.get("user_email");
+          const action = url.searchParams.get("action");
+          const from = url.searchParams.get("from");
+          const to = url.searchParams.get("to");
+          if (uEmail) { where.push("user_email = ?"); params.push(uEmail); }
+          if (action) { where.push("action = ?"); params.push(action); }
+          if (from) { where.push("created_at >= ?"); params.push(from + " 00:00:00"); }
+          if (to) { where.push("created_at <= ?"); params.push(to + " 23:59:59"); }
+          const clause = where.length ? "WHERE " + where.join(" AND ") : "";
+          const countRes = await env.DB.prepare(`SELECT COUNT(*) as total FROM audit_logs ${clause}`).bind(...params).first();
+          const { results } = await env.DB.prepare(
+            `SELECT * FROM audit_logs ${clause} ORDER BY created_at DESC LIMIT ? OFFSET ?`
+          ).bind(...params, limit, offset).all();
+          return json({
+            ok: true,
+            total: countRes?.total || 0,
+            items: (results || []).map((r) => ({ ...r, details: JSON.parse(r.details_json || "{}") })),
+          });
         }
       }
 

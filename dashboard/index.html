@@ -12,7 +12,6 @@
       --teal: #026056;
       --teal-dark: #014740;
       --green: #589328;
-      --green-soft: #eef6e7;
       --bg: #f5f7f6;
       --card: #ffffff;
       --border: #e2e8e6;
@@ -49,55 +48,29 @@
     }
     .login-card {
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       background: #fff;
       border-radius: 14px;
       padding: 32px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
     }
-    .login-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
+    .login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
     .login-badge {
-      width: 38px; height: 38px;
-      border-radius: 9px;
-      background: var(--teal);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 17px;
+      width: 38px; height: 38px; border-radius: 9px; background: var(--teal); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 17px; flex-shrink: 0;
     }
     .login-card h1 { margin: 0; font-size: 19px; }
-    .login-card p { margin: 4px 0 20px; color: var(--muted); font-size: 13px; }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
     .field label { font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .input, select, textarea {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text);
-      outline: none;
-      transition: border-color .15s;
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: #fff; color: var(--text); outline: none; transition: border-color .15s;
     }
     .input:focus, select:focus, textarea:focus { border-color: var(--teal); }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 15px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      transition: background .15s, border-color .15s, opacity .15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 8px; border: 1px solid transparent;
+      font-weight: 600; font-size: 13px; cursor: pointer; transition: background .15s, opacity .15s;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--teal); color: #fff; }
@@ -112,290 +85,120 @@
     .error-msg { color: var(--danger); font-size: 13px; margin-top: 8px; }
 
     /* Topbar */
-    .topbar {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
+    .topbar { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
     .topbar-inner {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      max-width: 1380px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-      color: var(--teal);
-    }
-    .nav-tabs {
-      display: flex;
-      gap: 6px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: var(--teal); }
+    .nav-tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; flex-wrap: wrap; }
     .nav-tab {
-      border: 0;
-      background: transparent;
-      padding: 7px 14px;
-      border-radius: 7px;
-      font-weight: 600;
-      font-size: 13px;
-      color: var(--muted);
-      cursor: pointer;
+      border: 0; background: transparent; padding: 7px 13px; border-radius: 7px;
+      font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer;
     }
-    .nav-tab.active {
-      background: #fff;
-      color: var(--teal);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    .nav-tab.active { background: #fff; color: var(--teal); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+    .user-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-pill {
+      display: flex; align-items: center; gap: 6px; background: var(--bg);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px;
     }
 
     /* Main */
-    .main {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 22px 24px 60px;
-    }
+    .main { max-width: 1380px; margin: 0 auto; padding: 22px 24px 60px; }
     .alert-banner {
-      background: var(--danger-bg);
-      border: 1px solid #f5c2c2;
-      color: var(--danger);
-      padding: 12px 16px;
-      border-radius: var(--radius);
-      margin-bottom: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      background: var(--danger-bg); border: 1px solid #f5c2c2; color: var(--danger);
+      padding: 12px 16px; border-radius: var(--radius); margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .alert-warn {
-      background: var(--warn-bg);
-      border-color: #fcd34d;
-      color: var(--warn);
-    }
+    .alert-warn { background: var(--warn-bg); border-color: #fcd34d; color: var(--warn); }
 
     /* Filters & toolbar */
     .toolbar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
-      align-items: end;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px; align-items: end;
     }
-    .toolbar-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
+    .toolbar-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
 
     /* Table */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
-      text-align: left;
-      padding: 11px 14px;
-      background: #f9fbfa;
-      border-bottom: 1px solid var(--border);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: var(--muted);
-      white-space: nowrap;
+      text-align: left; padding: 11px 14px; background: #f9fbfa; border-bottom: 1px solid var(--border);
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); white-space: nowrap;
     }
-    td {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
     tr:hover td { background: #fafcfb; }
     .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 8px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 99px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
     }
     .b-contacto { background: #e6f4f1; color: #026056; }
     .b-proveedor { background: #fff3e6; color: #b45309; }
     .b-trabajo { background: #ede9fe; color: #5b21b6; }
-    .b-sent { background: var(--ok-bg); color: var(--ok); }
-    .b-failed { background: var(--danger-bg); color: var(--danger); }
-    .b-pending { background: var(--warn-bg); color: var(--warn); }
-    .b-lead { background: #f1f5f4; color: #334155; }
+    .b-sent, .b-admin { background: var(--ok-bg); color: var(--ok); }
+    .b-failed, .b-danger { background: var(--danger-bg); color: var(--danger); }
+    .b-pending, .b-editor { background: var(--warn-bg); color: var(--warn); }
+    .b-lead, .b-lectura { background: #f1f5f4; color: #334155; }
     .muted { color: var(--muted); font-size: 12px; }
-    .pagination {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; font-size: 13px; color: var(--muted); }
 
     /* KPI & Stats */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .kpi-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
     .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
     .kpi-val { font-size: 30px; font-weight: 700; color: var(--teal); margin-top: 6px; }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 16px;
-    }
-    .stats-box {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-    }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .stats-box { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
     .stats-box h3 { margin: 0 0 14px; font-size: 15px; }
     .bar-row { margin-bottom: 10px; }
     .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
     .bar-track { height: 8px; background: #edf2f0; border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--teal); border-radius: 99px; }
 
-    /* Rules Editor */
+    /* Rules */
     .rules-group { margin-bottom: 24px; }
     .rules-group h2 { font-size: 15px; color: var(--teal); margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.4px; }
-    .rule-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      margin-bottom: 12px;
-    }
-    .rule-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
+    .rule-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+    .rule-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
     .rule-title { font-weight: 700; font-size: 15px; }
     .rule-meta { font-size: 12px; color: var(--muted); }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 10px 0;
-    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
     .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #edf5f3;
-      color: var(--teal-dark);
-      border: 1px solid #cce3de;
-      padding: 4px 10px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; background: #edf5f3; color: var(--teal-dark);
+      border: 1px solid #cce3de; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 500;
     }
-    .chip button {
-      border: 0;
-      background: transparent;
-      color: var(--teal-dark);
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0 2px;
-      line-height: 1;
-    }
+    .chip button { border: 0; background: transparent; color: var(--teal-dark); font-weight: 700; cursor: pointer; padding: 0 2px; line-height: 1; }
     .chip button:hover { color: var(--danger); }
-    .add-email-row {
-      display: flex;
-      gap: 8px;
-      max-width: 460px;
-      margin-top: 8px;
-    }
+    .add-email-row { display: flex; gap: 8px; max-width: 460px; margin-top: 8px; }
 
     /* Modal */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(16, 24, 21, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 50;
+      position: fixed; inset: 0; background: rgba(16, 24, 21, 0.55);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
     }
     .modal {
-      background: #fff;
-      border-radius: 12px;
-      width: 100%;
-      max-width: 720px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      background: #fff; border-radius: 12px; width: 100%; max-width: 720px;
+      max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
     }
     .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;
     }
-    .detail-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 18px;
-      margin-bottom: 18px;
-    }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-bottom: 18px; }
     @media (max-width: 640px) { .detail-grid { grid-template-columns: 1fr; } }
     .detail-item { border-bottom: 1px solid #f0f4f2; padding-bottom: 6px; }
     .detail-k { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
     .detail-v { font-size: 13px; color: var(--text); word-break: break-word; white-space: pre-wrap; }
+    pre.audit-json {
+      background: #f5f7f6; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+      font-size: 11px; overflow-x: auto; margin: 6px 0 0; max-width: 420px;
+    }
     .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: #18221f;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      z-index: 100;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      position: fixed; bottom: 20px; right: 20px; background: #18221f; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      z-index: 100; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
   </style>
 </head>
@@ -407,12 +210,16 @@
         <div class="login-badge">G</div>
         <div>
           <h1>Grupak · Formularios</h1>
-          <p style="margin:0">Panel de respuestas y reglas de correo</p>
+          <p class="muted" style="margin:0">Panel de respuestas, reglas y bitácora</p>
         </div>
       </div>
       <div class="field">
-        <label for="login-pass">Contraseña de administrador</label>
-        <input id="login-pass" type="password" class="input" required placeholder="Ingresa la contraseña" autocomplete="current-password" />
+        <label for="login-email">Correo electrónico</label>
+        <input id="login-email" type="email" class="input" required placeholder="usuario@grupak.com.mx" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="login-pass">Contraseña</label>
+        <input id="login-pass" type="password" class="input" required placeholder="Ingresa tu contraseña" autocomplete="current-password" />
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%">Iniciar sesión</button>
       <div id="login-error" class="error-msg hidden"></div>
@@ -425,20 +232,29 @@
       <div class="topbar-inner">
         <div class="brand">
           <div class="login-badge" style="width:32px;height:32px;font-size:15px;">G</div>
-          <span>Grupak · Panel de Formularios</span>
+          <span>Grupak · Panel</span>
         </div>
         <nav class="nav-tabs" role="tablist">
           <button class="nav-tab active" data-tab="submissions">Respuestas</button>
           <button class="nav-tab" data-tab="stats">Estadísticas</button>
           <button class="nav-tab" data-tab="rules">Reglas y Destinos</button>
+          <button class="nav-tab admin-only hidden" data-tab="users">Usuarios</button>
+          <button class="nav-tab admin-only hidden" data-tab="audit">Bitácora</button>
         </nav>
-        <button id="logout-btn" class="btn btn-outline btn-sm">Cerrar sesión</button>
+        <div class="user-area">
+          <div class="user-pill">
+            <strong id="user-name-lbl"></strong>
+            <span id="user-role-lbl" class="badge"></span>
+          </div>
+          <button id="btn-my-pass" class="btn btn-outline btn-sm">Mi contraseña</button>
+          <button id="logout-btn" class="btn btn-outline btn-sm">Salir</button>
+        </div>
       </div>
     </header>
 
     <main class="main">
       <div id="resend-warning" class="alert-banner alert-warn hidden">
-        <span><strong>Aviso:</strong> <code>RESEND_API_KEY</code> aún no está configurada en el Worker. Las solicitudes se guardan en base de datos, pero los correos no saldrán hasta agregar la API key.</span>
+        <span><strong>Aviso:</strong> <code>RESEND_API_KEY</code> aún no está configurada en el Worker.</span>
       </div>
       <div id="failed-banner" class="alert-banner hidden">
         <span id="failed-banner-text"></span>
@@ -536,11 +352,100 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
           <div>
             <h2 style="margin:0;font-size:18px">Reglas de enrutamiento de correos</h2>
-            <p class="muted" style="margin:4px 0 0">Agrega o quita correos de destino en cualquier regla. Los cambios aplican de inmediato.</p>
+            <p class="muted" style="margin:4px 0 0">Cada cambio en reglas o destinatarios queda registrado automáticamente en la bitácora.</p>
           </div>
-          <button id="btn-new-rule" class="btn btn-primary btn-sm">+ Nueva regla</button>
+          <button id="btn-new-rule" class="btn btn-primary btn-sm admin-only hidden">+ Nueva regla</button>
         </div>
         <div id="rules-container"></div>
+      </section>
+
+      <!-- TAB: USERS (ADMIN) -->
+      <section id="tab-users" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+          <div>
+            <h2 style="margin:0;font-size:18px">Usuarios del panel</h2>
+            <p class="muted" style="margin:4px 0 0">Administra cuentas, roles (<code>admin</code>, <code>editor</code>, <code>lectura</code>) y contraseñas.</p>
+          </div>
+          <button id="btn-new-user" class="btn btn-primary btn-sm">+ Nuevo usuario</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Último acceso</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: AUDIT LOG (ADMIN) -->
+      <section id="tab-audit" class="hidden">
+        <div style="margin-bottom:14px">
+          <h2 style="margin:0;font-size:18px">Bitácora de actividad</h2>
+          <p class="muted" style="margin:4px 0 0">Historial de cambios en reglas, destinatarios, reenvíos manuales, exportaciones y usuarios.</p>
+        </div>
+        <div class="toolbar">
+          <div class="field" style="margin:0">
+            <label>Usuario</label>
+            <select id="a-user"><option value="">Todos</option></select>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Acción</label>
+            <select id="a-action">
+              <option value="">Todas</option>
+              <option value="rule_updated">Editó regla / destinatarios</option>
+              <option value="rule_created">Creó regla</option>
+              <option value="rule_deleted">Eliminó regla</option>
+              <option value="email_resent">Reenvió correo</option>
+              <option value="submission_updated">Actualizó seguimiento</option>
+              <option value="csv_exported">Exportó CSV</option>
+              <option value="user_created">Creó usuario</option>
+              <option value="user_updated">Editó usuario</option>
+              <option value="user_password_changed">Cambió contraseña</option>
+              <option value="login">Inicio de sesión</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Desde</label>
+            <input id="a-from" type="date" class="input" />
+          </div>
+          <div class="field" style="margin:0">
+            <label>Hasta</label>
+            <input id="a-to" type="date" class="input" />
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha (UTC)</th>
+                  <th>Usuario</th>
+                  <th>Acción</th>
+                  <th>Resumen</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <span id="audit-info">0 eventos</span>
+            <div style="display:flex;gap:8px">
+              <button id="audit-prev" class="btn btn-outline btn-sm" disabled>Anterior</button>
+              <button id="audit-next" class="btn btn-outline btn-sm" disabled>Siguiente</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -566,10 +471,7 @@
         <h2 style="margin:0;font-size:17px">Nueva regla de enrutamiento</h2>
         <button type="button" id="rm-close" class="btn btn-outline btn-sm">Cancelar</button>
       </div>
-      <div class="field">
-        <label>Nombre descriptivo</label>
-        <input name="label" class="input" required placeholder="Ej. Cotización: Nuevo producto" />
-      </div>
+      <div class="field"><label>Nombre descriptivo</label><input name="label" class="input" required placeholder="Ej. Cotización: Nuevo producto" /></div>
       <div class="field">
         <label>Formulario</label>
         <select name="form_type" required>
@@ -588,19 +490,45 @@
           <option value="*">* (Cualquier respuesta / Fallback)</option>
         </select>
       </div>
-      <div class="field">
-        <label>Valores que disparan la regla (separados por coma)</label>
-        <input name="match_values" class="input" required placeholder="Ej. cajas, lamina (o * para todos)" />
-      </div>
-      <div class="field">
-        <label>Correos de destino (separados por coma)</label>
-        <input name="recipients" class="input" required placeholder="correo1@grupak.com.mx, correo2@grupak.com.mx" />
-      </div>
-      <div class="field">
-        <label>Prioridad (menor número se evalúa primero)</label>
-        <input name="priority" type="number" class="input" value="20" />
-      </div>
+      <div class="field"><label>Valores (separados por coma)</label><input name="match_values" class="input" required placeholder="Ej. cajas, lamina (o *)" /></div>
+      <div class="field"><label>Correos destino (separados por coma)</label><input name="recipients" class="input" required placeholder="correo1@grupak.com.mx, correo2@grupak.com.mx" /></div>
+      <div class="field"><label>Prioridad</label><input name="priority" type="number" class="input" value="20" /></div>
       <button type="submit" class="btn btn-primary" style="width:100%">Crear regla</button>
+    </form>
+  </div>
+
+  <!-- MODAL NUEVO USUARIO -->
+  <div id="user-modal" class="modal-backdrop hidden">
+    <form id="new-user-form" class="modal" style="max-width:460px">
+      <div class="modal-head">
+        <h2 style="margin:0;font-size:17px">Crear usuario</h2>
+        <button type="button" id="um-close" class="btn btn-outline btn-sm">Cancelar</button>
+      </div>
+      <div class="field"><label>Nombre completo</label><input name="name" class="input" required placeholder="Ej. Ana López" /></div>
+      <div class="field"><label>Correo electrónico</label><input name="email" type="email" class="input" required placeholder="usuario@grupak.com.mx" /></div>
+      <div class="field"><label>Contraseña temporal (mín. 8 caracteres)</label><input name="password" type="password" class="input" required minlength="8" /></div>
+      <div class="field">
+        <label>Rol</label>
+        <select name="role" required>
+          <option value="admin">admin (Control total + Usuarios + Bitácora)</option>
+          <option value="editor" selected>editor (Ver, editar destinatarios, reenviar, CSV)</option>
+          <option value="lectura">lectura (Solo consultar y descargar CSV)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Crear usuario</button>
+    </form>
+  </div>
+
+  <!-- MODAL CAMBIAR MI CONTRASEÑA -->
+  <div id="pass-modal" class="modal-backdrop hidden">
+    <form id="my-pass-form" class="modal" style="max-width:420px">
+      <div class="modal-head">
+        <h2 style="margin:0;font-size:17px">Cambiar mi contraseña</h2>
+        <button type="button" id="pm-close" class="btn btn-outline btn-sm">Cancelar</button>
+      </div>
+      <div class="field"><label>Contraseña actual</label><input name="current_password" type="password" class="input" required /></div>
+      <div class="field"><label>Nueva contraseña (mín. 8 caracteres)</label><input name="new_password" type="password" class="input" required minlength="8" /></div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Actualizar contraseña</button>
     </form>
   </div>
 
@@ -611,9 +539,10 @@
       const API_BASE = "https://grupak-forms-api.jorge-1d8.workers.dev";
       const TOKEN_KEY = "gpk_admin_token";
       let token = localStorage.getItem(TOKEN_KEY) || "";
-      let offset = 0;
+      let currentUser = null;
+      let offset = 0, auditOffset = 0;
       const LIMIT = 30;
-      let totalItems = 0;
+      let totalItems = 0, totalAudit = 0;
       let rulesCache = [];
 
       const $ = (id) => document.getElementById(id);
@@ -629,6 +558,9 @@
       function esc(str) {
         return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
+
+      const canEdit = () => currentUser && (currentUser.role === "admin" || currentUser.role === "editor");
+      const isAdmin = () => currentUser && currentUser.role === "admin";
 
       async function api(path, opts = {}) {
         const headers = { ...(opts.headers || {}) };
@@ -648,17 +580,32 @@
 
       function logout() {
         token = "";
+        currentUser = null;
         localStorage.removeItem(TOKEN_KEY);
         $("app-view").classList.add("hidden");
         $("login-view").classList.remove("hidden");
       }
 
       async function bootApp() {
+        try {
+          const me = await api("/api/admin/me");
+          currentUser = me.user;
+        } catch {
+          logout();
+          return;
+        }
         $("login-view").classList.add("hidden");
         $("app-view").classList.remove("hidden");
+        $("user-name-lbl").textContent = currentUser.name || currentUser.email;
+        $("user-role-lbl").textContent = currentUser.role;
+        $("user-role-lbl").className = "badge b-" + currentUser.role;
+
+        document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin()));
+
         fetch(API_BASE + "/api/health").then(r => r.json()).then(h => {
           $("resend-warning").classList.toggle("hidden", !!h.resend_configured);
         }).catch(() => {});
+
         await loadSubmissions();
       }
 
@@ -668,7 +615,10 @@
         try {
           const data = await api("/api/auth/login", {
             method: "POST",
-            body: JSON.stringify({ password: $("login-pass").value })
+            body: JSON.stringify({
+              email: $("login-email").value.trim(),
+              password: $("login-pass").value
+            })
           });
           token = data.token;
           localStorage.setItem(TOKEN_KEY, token);
@@ -688,13 +638,38 @@
           document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
           btn.classList.add("active");
           const tab = btn.dataset.tab;
-          ["submissions", "stats", "rules"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== tab));
+          ["submissions", "stats", "rules", "users", "audit"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== tab));
           if (tab === "submissions") loadSubmissions();
           if (tab === "stats") loadStats();
           if (tab === "rules") loadRules();
+          if (tab === "users") loadUsers();
+          if (tab === "audit") loadAudit(true);
         });
       });
 
+      // Change own password
+      $("btn-my-pass").addEventListener("click", () => $("pass-modal").classList.remove("hidden"));
+      $("pm-close").addEventListener("click", () => $("pass-modal").classList.add("hidden"));
+      $("my-pass-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await api("/api/admin/me/password", {
+            method: "POST",
+            body: JSON.stringify({
+              current_password: fd.get("current_password"),
+              new_password: fd.get("new_password")
+            })
+          });
+          $("pass-modal").classList.add("hidden");
+          e.target.reset();
+          toast("Contraseña actualizada correctamente");
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+
+      // SUBMISSIONS
       function filterParams() {
         const p = new URLSearchParams();
         if ($("f-type").value) p.set("form_type", $("f-type").value);
@@ -745,7 +720,7 @@
                 <td><span class="badge b-lead">${esc(it.lead_status)}</span></td>
                 <td style="white-space:nowrap">
                   <button class="btn btn-outline btn-sm" data-view="${esc(it.id)}">Ver</button>
-                  ${it.email_status === "failed" ? `<button class="btn btn-danger btn-sm" data-resend="${esc(it.id)}">Reenviar</button>` : ""}
+                  ${it.email_status === "failed" && canEdit() ? `<button class="btn btn-danger btn-sm" data-resend="${esc(it.id)}">Reenviar</button>` : ""}
                 </td>
               </tr>`;
             }).join("");
@@ -771,11 +746,7 @@
         offset = 0;
         loadSubmissions();
       });
-      $("filter-failed-btn").addEventListener("click", () => {
-        $("f-email").value = "failed";
-        offset = 0;
-        loadSubmissions();
-      });
+      $("filter-failed-btn").addEventListener("click", () => { $("f-email").value = "failed"; offset = 0; loadSubmissions(); });
       $("btn-refresh").addEventListener("click", loadSubmissions);
       $("pag-prev").addEventListener("click", () => { offset = Math.max(0, offset - LIMIT); loadSubmissions(); });
       $("pag-next").addEventListener("click", () => { offset += LIMIT; loadSubmissions(); });
@@ -792,9 +763,7 @@
           a.download = `grupak-respuestas-${new Date().toISOString().slice(0, 10)}.csv`;
           a.click();
           toast("CSV descargado");
-        } catch (err) {
-          toast(err.message);
-        }
+        } catch (err) { toast(err.message); }
       });
 
       async function resendEmail(id, btn) {
@@ -805,9 +774,7 @@
           loadSubmissions();
         } catch (err) {
           toast("Error al reenviar: " + err.message);
-        } finally {
-          if (btn) btn.disabled = false;
-        }
+        } finally { if (btn) btn.disabled = false; }
       }
 
       async function openDetail(id) {
@@ -829,19 +796,11 @@
           const attachHtml = item.attachment_name
             ? `<div style="margin-bottom:14px"><button class="btn btn-outline btn-sm" id="dm-att">Descargar adjunto: ${esc(item.attachment_name)}</button></div>`
             : "";
-
           const errorHtml = item.email_error
             ? `<div class="alert-banner" style="margin-bottom:14px"><span><strong>Error de correo:</strong> ${esc(item.email_error)}</span></div>`
             : "";
 
-          $("dm-body").innerHTML = `
-            ${errorHtml}
-            <div style="margin-bottom:14px">
-              <div class="detail-k">Enviado a</div>
-              <div class="chips">${(item.routed_to || []).map(e => `<span class="chip">${esc(e)}</span>`).join("") || '<span class="muted">Sin destinatarios</span>'}</div>
-            </div>
-            ${attachHtml}
-            <div class="detail-grid">${fieldsHtml}</div>
+          const editSection = canEdit() ? `
             <div style="border-top:1px solid var(--border);padding-top:14px;display:grid;gap:10px">
               <div class="field" style="margin:0">
                 <label>Estatus de seguimiento</label>
@@ -857,14 +816,22 @@
                 <button id="dm-resend" class="btn btn-outline btn-sm">Reenviar correo</button>
                 <button id="dm-save" class="btn btn-primary btn-sm">Guardar seguimiento</button>
               </div>
+            </div>` : "";
+
+          $("dm-body").innerHTML = `
+            ${errorHtml}
+            <div style="margin-bottom:14px">
+              <div class="detail-k">Enviado a</div>
+              <div class="chips">${(item.routed_to || []).map(e => `<span class="chip">${esc(e)}</span>`).join("") || '<span class="muted">Sin destinatarios</span>'}</div>
             </div>
+            ${attachHtml}
+            <div class="detail-grid">${fieldsHtml}</div>
+            ${editSection}
           `;
 
           if ($("dm-att")) {
             $("dm-att").addEventListener("click", async () => {
-              const res = await fetch(`${API_BASE}/api/admin/submissions/${id}/attachment`, {
-                headers: { Authorization: "Bearer " + token }
-              });
+              const res = await fetch(`${API_BASE}/api/admin/submissions/${id}/attachment`, { headers: { Authorization: "Bearer " + token } });
               const blob = await res.blob();
               const a = document.createElement("a");
               a.href = URL.createObjectURL(blob);
@@ -872,20 +839,19 @@
               a.click();
             });
           }
-
-          $("dm-resend").addEventListener("click", () => resendEmail(id, $("dm-resend")));
-          $("dm-save").addEventListener("click", async () => {
-            await api("/api/admin/submissions/" + id, {
-              method: "PATCH",
-              body: JSON.stringify({ lead_status: $("dm-status").value, notes: $("dm-notes").value })
+          if ($("dm-resend")) $("dm-resend").addEventListener("click", () => resendEmail(id, $("dm-resend")));
+          if ($("dm-save")) {
+            $("dm-save").addEventListener("click", async () => {
+              await api("/api/admin/submissions/" + id, {
+                method: "PATCH",
+                body: JSON.stringify({ lead_status: $("dm-status").value, notes: $("dm-notes").value })
+              });
+              toast("Seguimiento guardado");
+              $("detail-modal").classList.add("hidden");
+              loadSubmissions();
             });
-            toast("Seguimiento guardado");
-            $("detail-modal").classList.add("hidden");
-            loadSubmissions();
-          });
-        } catch (err) {
-          $("dm-body").innerHTML = `<p class="error-msg">${esc(err.message)}</p>`;
-        }
+          }
+        } catch (err) { $("dm-body").innerHTML = `<p class="error-msg">${esc(err.message)}</p>`; }
       }
 
       $("dm-close").addEventListener("click", () => $("detail-modal").classList.add("hidden"));
@@ -903,7 +869,6 @@
             <div class="kpi-card"><div class="kpi-label">Últimos 30 días</div><div class="kpi-val">${t.last_30d || 0}</div></div>
             <div class="kpi-card"><div class="kpi-label">Correos entregados</div><div class="kpi-val">${rate}%</div><div class="muted">${t.emails_failed || 0} fallido(s)</div></div>
           `;
-
           const barBox = (title, rows) => {
             const max = Math.max(1, ...rows.map(r => r.count));
             const inner = rows.length
@@ -911,16 +876,13 @@
               : '<p class="muted">Sin datos aún</p>';
             return `<div class="stats-box"><h3>${esc(title)}</h3>${inner}</div>`;
           };
-
           $("stats-grid").innerHTML =
             barBox("Por tipo de formulario", data.by_type) +
             barBox("Cotizaciones por producto", data.by_product) +
             barBox("Bolsa de trabajo por ubicación", data.by_location) +
             barBox("Por estatus de seguimiento", data.by_lead_status) +
             barBox("Envíos diarios (últimos 30 días)", data.by_day);
-        } catch (err) {
-          toast(err.message);
-        }
+        } catch (err) { toast(err.message); }
       }
 
       // RULES
@@ -951,56 +913,69 @@
                       <div class="rule-title">${esc(r.label)}</div>
                       <div class="rule-meta">Condición: <code>${esc(r.match_field)}</code> ∈ <code>${esc(r.match_values.join(", "))}</code> · Prioridad ${r.priority}</div>
                     </div>
-                    <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer">
-                      <input type="checkbox" class="rule-active" ${r.active ? "checked" : ""} /> Activa
-                    </label>
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer">
+                        <input type="checkbox" class="rule-active" ${r.active ? "checked" : ""} ${canEdit() ? "" : "disabled"} /> Activa
+                      </label>
+                      ${isAdmin() ? `<button type="button" class="btn btn-danger btn-sm rule-del-btn">Eliminar</button>` : ""}
+                    </div>
                   </div>
                   <div class="chips">
-                    ${r.recipients.map(email => `<span class="chip">${esc(email)} <button type="button" data-rm-email="${esc(email)}" title="Quitar">×</button></span>`).join("")}
+                    ${r.recipients.map(email => `<span class="chip">${esc(email)} ${canEdit() ? `<button type="button" data-rm-email="${esc(email)}" title="Quitar">×</button>` : ""}</span>`).join("")}
                     ${!r.recipients.length ? '<span class="muted">Sin correos asignados</span>' : ""}
                   </div>
+                  ${canEdit() ? `
                   <div class="add-email-row">
                     <input type="email" class="input rule-new-email" placeholder="nuevo@grupak.com.mx" />
                     <button type="button" class="btn btn-outline btn-sm rule-add-btn">+ Agregar</button>
-                  </div>
+                  </div>` : ""}
                 </div>
               `).join("")}
             </div>`;
           }).join("");
 
-          container.querySelectorAll(".rule-card").forEach(card => {
-            const id = card.dataset.ruleId;
-            const rule = rulesCache.find(x => x.id === id);
+          if (canEdit()) {
+            container.querySelectorAll(".rule-card").forEach(card => {
+              const id = card.dataset.ruleId;
+              const rule = rulesCache.find(x => x.id === id);
 
-            card.querySelector(".rule-active").addEventListener("change", async (e) => {
-              await api("/api/admin/rules/" + id, { method: "PUT", body: JSON.stringify({ active: e.target.checked }) });
-              toast(e.target.checked ? "Regla activada" : "Regla desactivada");
-            });
+              card.querySelector(".rule-active").addEventListener("change", async (e) => {
+                await api("/api/admin/rules/" + id, { method: "PUT", body: JSON.stringify({ active: e.target.checked }) });
+                toast(e.target.checked ? "Regla activada" : "Regla desactivada");
+              });
 
-            card.querySelectorAll("[data-rm-email]").forEach(btn => {
-              btn.addEventListener("click", async () => {
-                const email = btn.dataset.rmEmail;
-                const next = rule.recipients.filter(x => x !== email);
-                await api("/api/admin/rules/" + id, { method: "PUT", body: JSON.stringify({ recipients: next }) });
-                toast("Correo eliminado");
+              card.querySelectorAll("[data-rm-email]").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                  const email = btn.dataset.rmEmail;
+                  const next = rule.recipients.filter(x => x !== email);
+                  await api("/api/admin/rules/" + id, { method: "PUT", body: JSON.stringify({ recipients: next }) });
+                  toast("Correo eliminado");
+                  loadRules();
+                });
+              });
+
+              card.querySelector(".rule-add-btn").addEventListener("click", async () => {
+                const inp = card.querySelector(".rule-new-email");
+                const val = inp.value.trim().toLowerCase();
+                if (!val || !val.includes("@")) { toast("Ingresa un correo válido"); return; }
+                if (rule.recipients.includes(val)) { toast("Ese correo ya está en la regla"); return; }
+                await api("/api/admin/rules/" + id, { method: "PUT", body: JSON.stringify({ recipients: [...rule.recipients, val] }) });
+                toast("Correo agregado");
                 loadRules();
               });
-            });
 
-            card.querySelector(".rule-add-btn").addEventListener("click", async () => {
-              const inp = card.querySelector(".rule-new-email");
-              const val = inp.value.trim().toLowerCase();
-              if (!val || !val.includes("@")) { toast("Ingresa un correo válido"); return; }
-              if (rule.recipients.includes(val)) { toast("Ese correo ya está en la regla"); return; }
-              const next = [...rule.recipients, val];
-              await api("/api/admin/rules/" + id, { method: "PUT", body: JSON.stringify({ recipients: next }) });
-              toast("Correo agregado");
-              loadRules();
+              const delBtn = card.querySelector(".rule-del-btn");
+              if (delBtn) {
+                delBtn.addEventListener("click", async () => {
+                  if (!confirm(`¿Seguro que deseas eliminar la regla "${rule.label}"? Esta acción quedará registrada en la bitácora.`)) return;
+                  await api("/api/admin/rules/" + id, { method: "DELETE" });
+                  toast("Regla eliminada");
+                  loadRules();
+                });
+              }
             });
-          });
-        } catch (err) {
-          container.innerHTML = `<p class="error-msg">${esc(err.message)}</p>`;
-        }
+          }
+        } catch (err) { container.innerHTML = `<p class="error-msg">${esc(err.message)}</p>`; }
       }
 
       $("btn-new-rule").addEventListener("click", () => $("rule-modal").classList.remove("hidden"));
@@ -1008,25 +983,151 @@
       $("new-rule-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        const body = {
-          label: fd.get("label"),
-          form_type: fd.get("form_type"),
-          match_field: fd.get("match_field"),
-          match_values: String(fd.get("match_values")).split(",").map(s => s.trim()).filter(Boolean),
-          recipients: String(fd.get("recipients")).split(",").map(s => s.trim()).filter(Boolean),
-          priority: Number(fd.get("priority") || 20),
-          active: true,
-        };
         try {
-          await api("/api/admin/rules", { method: "POST", body: JSON.stringify(body) });
+          await api("/api/admin/rules", {
+            method: "POST",
+            body: JSON.stringify({
+              label: fd.get("label"),
+              form_type: fd.get("form_type"),
+              match_field: fd.get("match_field"),
+              match_values: String(fd.get("match_values")).split(",").map(s => s.trim()).filter(Boolean),
+              recipients: String(fd.get("recipients")).split(",").map(s => s.trim()).filter(Boolean),
+              priority: Number(fd.get("priority") || 20),
+              active: true,
+            })
+          });
           $("rule-modal").classList.add("hidden");
           e.target.reset();
           toast("Regla creada");
           loadRules();
-        } catch (err) {
-          toast(err.message);
-        }
+        } catch (err) { toast(err.message); }
       });
+
+      // USERS (ADMIN)
+      async function loadUsers() {
+        const tbody = $("users-tbody");
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted)">Cargando...</td></tr>';
+        try {
+          const data = await api("/api/admin/users");
+          tbody.innerHTML = data.users.map(u => `
+            <tr>
+              <td><strong>${esc(u.name)}</strong></td>
+              <td>${esc(u.email)}</td>
+              <td>
+                <select class="u-role" data-uid="${esc(u.id)}" style="width:auto;padding:4px 8px;font-size:12px">
+                  ${["admin", "editor", "lectura"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`).join("")}
+                </select>
+              </td>
+              <td><span class="badge ${u.active ? "b-sent" : "b-failed"}">${u.active ? "Activo" : "Inactivo"}</span></td>
+              <td class="muted">${esc(u.last_login_at ? u.last_login_at.slice(0, 16) : "Nunca")}</td>
+              <td style="white-space:nowrap;display:flex;gap:6px">
+                <button class="btn btn-outline btn-sm u-reset" data-uid="${esc(u.id)}" data-email="${esc(u.email)}">Cambiar clave</button>
+                ${u.id !== currentUser.id ? `<button class="btn ${u.active ? "btn-danger" : "btn-outline"} btn-sm u-toggle" data-uid="${esc(u.id)}" data-active="${u.active ? "1" : "0"}">${u.active ? "Desactivar" : "Activar"}</button>` : ""}
+              </td>
+            </tr>
+          `).join("");
+
+          tbody.querySelectorAll(".u-role").forEach(sel => sel.addEventListener("change", async () => {
+            await api("/api/admin/users/" + sel.dataset.uid, { method: "PUT", body: JSON.stringify({ role: sel.value }) });
+            toast("Rol actualizado");
+          }));
+          tbody.querySelectorAll(".u-toggle").forEach(btn => btn.addEventListener("click", async () => {
+            const next = btn.dataset.active !== "1";
+            await api("/api/admin/users/" + btn.dataset.uid, { method: "PUT", body: JSON.stringify({ active: next }) });
+            toast(next ? "Usuario activado" : "Usuario desactivado");
+            loadUsers();
+          }));
+          tbody.querySelectorAll(".u-reset").forEach(btn => btn.addEventListener("click", async () => {
+            const np = prompt(`Nueva contraseña para ${btn.dataset.email} (mínimo 8 caracteres):`);
+            if (!np) return;
+            if (np.length < 8) { toast("Mínimo 8 caracteres"); return; }
+            await api("/api/admin/users/" + btn.dataset.uid, { method: "PUT", body: JSON.stringify({ password: np }) });
+            toast("Contraseña restablecida");
+          }));
+        } catch (err) { tbody.innerHTML = `<tr><td colspan="6" class="error-msg" style="padding:20px">${esc(err.message)}</td></tr>`; }
+      }
+
+      $("btn-new-user").addEventListener("click", () => $("user-modal").classList.remove("hidden"));
+      $("um-close").addEventListener("click", () => $("user-modal").classList.add("hidden"));
+      $("new-user-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await api("/api/admin/users", {
+            method: "POST",
+            body: JSON.stringify({
+              name: fd.get("name"),
+              email: fd.get("email"),
+              password: fd.get("password"),
+              role: fd.get("role")
+            })
+          });
+          $("user-modal").classList.add("hidden");
+          e.target.reset();
+          toast("Usuario creado");
+          loadUsers();
+        } catch (err) { toast(err.message); }
+      });
+
+      // AUDIT LOG (ADMIN)
+      const ACTION_LABELS = {
+        login: ["Inicio de sesión", "b-lead"],
+        rule_created: ["Creó regla", "b-sent"],
+        rule_updated: ["Editó regla", "b-pending"],
+        rule_deleted: ["Eliminó regla", "b-failed"],
+        email_resent: ["Reenvió correo", "b-contacto"],
+        submission_updated: ["Editó seguimiento", "b-lead"],
+        csv_exported: ["Exportó CSV", "b-trabajo"],
+        user_created: ["Creó usuario", "b-sent"],
+        user_updated: ["Editó usuario", "b-pending"],
+        user_password_changed: ["Cambió clave", "b-lead"],
+      };
+
+      async function loadAudit(populateUsers = false) {
+        if (populateUsers) {
+          try {
+            const uData = await api("/api/admin/users");
+            const cur = $("a-user").value;
+            $("a-user").innerHTML = '<option value="">Todos</option>' + (uData.users || []).map(u => `<option value="${esc(u.email)}">${esc(u.name)} (${esc(u.email)})</option>`).join("");
+            $("a-user").value = cur;
+          } catch {}
+        }
+        const p = new URLSearchParams({ limit: LIMIT, offset: auditOffset });
+        if ($("a-user").value) p.set("user_email", $("a-user").value);
+        if ($("a-action").value) p.set("action", $("a-action").value);
+        if ($("a-from").value) p.set("from", $("a-from").value);
+        if ($("a-to").value) p.set("to", $("a-to").value);
+
+        const tbody = $("audit-tbody");
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Cargando...</td></tr>';
+        try {
+          const data = await api("/api/admin/audit?" + p.toString());
+          totalAudit = data.total;
+          if (!data.items.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--muted)">Sin eventos registrados con estos filtros.</td></tr>';
+          } else {
+            tbody.innerHTML = data.items.map(it => {
+              const [lbl, cls] = ACTION_LABELS[it.action] || [it.action, "b-lead"];
+              const hasDetails = it.details && Object.keys(it.details).length > 0;
+              return `<tr>
+                <td style="white-space:nowrap">${esc(it.created_at.slice(0, 19))}</td>
+                <td><strong>${esc(it.user_name)}</strong><div class="muted">${esc(it.user_email)}</div></td>
+                <td><span class="badge ${cls}">${esc(lbl)}</span></td>
+                <td>${esc(it.summary)}</td>
+                <td>${hasDetails ? `<details><summary class="muted" style="cursor:pointer">Ver JSON</summary><pre class="audit-json">${esc(JSON.stringify(it.details, null, 2))}</pre></details>` : '<span class="muted">—</span>'}</td>
+              </tr>`;
+            }).join("");
+          }
+          const end = Math.min(auditOffset + LIMIT, totalAudit);
+          $("audit-info").textContent = totalAudit ? `Mostrando ${auditOffset + 1}–${end} de ${totalAudit}` : "0 eventos";
+          $("audit-prev").disabled = auditOffset <= 0;
+          $("audit-next").disabled = auditOffset + LIMIT >= totalAudit;
+        } catch (err) { tbody.innerHTML = `<tr><td colspan="5" class="error-msg" style="padding:20px">${esc(err.message)}</td></tr>`; }
+      }
+
+      ["a-user", "a-action", "a-from", "a-to"].forEach(id => $(id).addEventListener("change", () => { auditOffset = 0; loadAudit(); }));
+      $("audit-prev").addEventListener("click", () => { auditOffset = Math.max(0, auditOffset - LIMIT); loadAudit(); });
+      $("audit-next").addEventListener("click", () => { auditOffset += LIMIT; loadAudit(); });
 
       if (token) bootApp();
     })();
