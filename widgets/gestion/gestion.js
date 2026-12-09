@@ -31,7 +31,7 @@
                 window.location.pathname.indexOf("/en/") !== -1 ||
                 window.location.pathname.indexOf("/en") === 0;
 
-            var templateFile = isEnglish ? "/gestion-en.html" : "/gestion.html";
+            var templateFile = isEnglish ? "/gestion-en.html?v=20261209" : "/gestion.html?v=20261209";
             var localTemplateFile = isEnglish ? "widgets/gestion/gestion-en.html" : "widgets/gestion/gestion.html";
 
             fetch(
