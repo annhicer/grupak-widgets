@@ -284,6 +284,67 @@ async function sendViaResend(env, { to, cc, replyTo, subject, html, attachment }
   }
 }
 
+async function notifyFailureAlert(env, details) {
+  const alertList = String(env.ALERT_EMAILS || "jorge@vexusagency.com,molivar@grupak.com.mx")
+    .split(/[;,]/)
+    .map((e) => e.trim())
+    .filter((e) => e.includes("@"));
+
+  console.error(JSON.stringify({ event: "form_delivery_failure", ...details }));
+
+  const tasks = [];
+
+  if (env.ALERT_WEBHOOK_URL) {
+    const webhookBody = {
+      text: `⚠️ [Grupak Web] Falló el envío de un formulario (${details.formType || "desconocido"}) — ID: ${details.submissionId || "N/A"} · Solicitante: ${details.nombre || ""} (${details.correo || ""}) · Error: ${details.error || "Error desconocido"} · Dashboard: https://grupak-widgets.pages.dev/dashboard/`,
+      ...details,
+    };
+    tasks.push(
+      fetch(env.ALERT_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(webhookBody),
+      }).catch((err) => console.error(JSON.stringify({ event: "alert_webhook_error", message: err.message })))
+    );
+  }
+
+  if (env.RESEND_API_KEY && alertList.length) {
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<body style="margin:0;padding:24px;background:#fef2f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #fecaca;">
+    <div style="background:#b91c1c;padding:18px 24px;color:#ffffff;">
+      <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">Alerta Automática · Grupak Web</div>
+      <h1 style="margin:6px 0 0;font-size:19px;font-weight:700;">Fallo al enviar notificación de formulario</h1>
+    </div>
+    <div style="padding:20px 24px;font-size:14px;color:#111827;line-height:1.6;">
+      <p style="margin-top:0;">Se registró una solicitud en la base de datos, pero <strong>falló el envío de correo</strong> al área correspondiente:</p>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin:12px 0;">
+        <tr><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;width:36%;">ID de registro</td><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;">${escapeHtml(details.submissionId || "N/A")}</td></tr>
+        <tr><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;">Formulario / Regla</td><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;">${escapeHtml(details.formType || "")} · ${escapeHtml(details.ruleLabel || "Sin regla")}</td></tr>
+        <tr><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;">Solicitante</td><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;">${escapeHtml(details.nombre || "")} ${details.empresa ? `(${escapeHtml(details.empresa)})` : ""} — ${escapeHtml(details.correo || "")}</td></tr>
+        <tr><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;">Destinatarios previstos</td><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;">${escapeHtml((details.recipients || []).join(", ") || "Ninguno")}</td></tr>
+        <tr><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#b91c1c;">Error reportado</td><td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;color:#b91c1c;font-weight:600;">${escapeHtml(details.error || "Error desconocido")}</td></tr>
+      </table>
+      <p style="margin-bottom:0;">
+        <a href="https://grupak-widgets.pages.dev/dashboard/" style="display:inline-block;background:#026056;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600;">Abrir Dashboard y reenviar</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+    tasks.push(
+      sendViaResend(env, {
+        to: alertList,
+        subject: `[ALERTA GRUPAK] Fallo en formulario ${details.formType || ""} — ${details.submissionId || ""}`,
+        html,
+      }).catch((err) => console.error(JSON.stringify({ event: "alert_email_error", message: err.message })))
+    );
+  }
+
+  await Promise.allSettled(tasks);
+}
+
 function csvCell(val) {
   const s = String(val ?? "");
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -319,11 +380,18 @@ export default {
     try {
       // --- Public Health ---
       if (path === "/api/health" && request.method === "GET") {
+        const alertEmails = String(env.ALERT_EMAILS || "jorge@vexusagency.com,molivar@grupak.com.mx")
+          .split(/[;,]/)
+          .map((e) => e.trim())
+          .filter(Boolean);
         return json({
           ok: true,
           service: "grupak-forms-api",
           resend_configured: Boolean(env.RESEND_API_KEY),
           from_email: env.FROM_EMAIL || "",
+          alerts_configured: alertEmails.length > 0 || Boolean(env.ALERT_WEBHOOK_URL),
+          alert_recipients_count: alertEmails.length,
+          webhook_alert_configured: Boolean(env.ALERT_WEBHOOK_URL),
           multi_user: true,
         });
       }
@@ -419,6 +487,16 @@ export default {
           await env.DB.prepare("UPDATE submissions SET email_status = 'failed', email_error = ? WHERE id = ?")
             .bind(emailRes.error, id)
             .run();
+          await notifyFailureAlert(env, {
+            submissionId: id,
+            formType,
+            ruleLabel: rule ? rule.label : "Sin regla",
+            nombre,
+            empresa,
+            correo,
+            recipients,
+            error: emailRes.error,
+          });
           return json(
             {
               ok: false,
@@ -636,6 +714,125 @@ export default {
             { before: { lead_status: prev.lead_status, notes: prev.notes }, after: { lead_status: body.lead_status, notes: body.notes } }
           );
           return json({ ok: true });
+        }
+
+        // POST /api/admin/submissions/resend-failed (deduplicated batch resend)
+        if (path === "/api/admin/submissions/resend-failed" && request.method === "POST") {
+          if (!hasRole(user, ["admin"])) return json({ ok: false, error: "Solo administradores pueden ejecutar el reenvío masivo." }, 403);
+          const body = await request.json().catch(() => ({}));
+          const dryRun = Boolean(body.dry_run);
+          const batchLimit = Math.min(25, Math.max(1, Number(body.limit || 15)));
+
+          const { results } = await env.DB.prepare(
+            "SELECT * FROM submissions WHERE email_status = 'failed' ORDER BY created_at DESC"
+          ).all();
+          const allFailed = results || [];
+
+          // Deduplicate by (form_type + matched_rule_label + normalized email), keeping newest row
+          const groups = new Map();
+          for (const row of allFailed) {
+            const key = `${row.form_type}||${row.matched_rule_label || ""}||${normalizeStr(row.correo)}`;
+            if (!groups.has(key)) {
+              groups.set(key, { primary: row, duplicates: [] });
+            } else {
+              groups.get(key).duplicates.push(row.id);
+            }
+          }
+
+          const uniqueEntries = Array.from(groups.values());
+          const totalDuplicates = allFailed.length - uniqueEntries.length;
+
+          if (dryRun) {
+            return json({
+              ok: true,
+              dry_run: true,
+              total_failed: allFailed.length,
+              unique_count: uniqueEntries.length,
+              duplicates_count: totalDuplicates,
+              items: uniqueEntries.map((g) => ({
+                id: g.primary.id,
+                created_at: g.primary.created_at,
+                form_type: g.primary.form_type,
+                matched_rule_label: g.primary.matched_rule_label,
+                nombre: g.primary.nombre,
+                empresa: g.primary.empresa,
+                correo: g.primary.correo,
+                duplicate_count: g.duplicates.length,
+              })),
+            });
+          }
+
+          const batch = uniqueEntries.slice(0, batchLimit);
+          let sentCount = 0;
+          let failedCount = 0;
+          let skippedDupes = 0;
+          const details = [];
+
+          for (let i = 0; i < batch.length; i++) {
+            const { primary: row, duplicates } = batch[i];
+            const payload = JSON.parse(row.payload_json || "{}");
+            const { rule, recipients, cc } = await resolveRoutingRule(env.DB, row.form_type, payload);
+            const finalTo = recipients.length ? recipients : JSON.parse(row.routed_to || "[]");
+            const subjectPrefix = rule ? rule.label : (row.matched_rule_label || `Formulario ${row.form_type}`);
+
+            const emailRes = await sendViaResend(env, {
+              to: finalTo,
+              cc,
+              replyTo: row.correo,
+              subject: `[Grupak Web] ${subjectPrefix} — ${row.empresa || row.nombre}`,
+              html: buildEmailHtml(row.id, row.form_type, subjectPrefix, payload, row.attachment_name),
+              attachment: row.attachment_b64 ? { name: row.attachment_name, b64: row.attachment_b64 } : null,
+            });
+
+            if (emailRes.ok) {
+              sentCount++;
+              await env.DB.prepare(
+                "UPDATE submissions SET email_status = 'sent', email_error = '', email_provider_id = ?, routed_to = ? WHERE id = ?"
+              )
+                .bind(emailRes.id, JSON.stringify(finalTo), row.id)
+                .run();
+
+              for (const dupId of duplicates) {
+                await env.DB.prepare(
+                  "UPDATE submissions SET email_status = 'duplicate_skipped', email_error = ? WHERE id = ?"
+                )
+                  .bind(`Duplicado consolidado en ${row.id}`, dupId)
+                  .run();
+                skippedDupes++;
+              }
+              details.push({ id: row.id, form_type: row.form_type, rule: subjectPrefix, nombre: row.nombre, correo: row.correo, status: "sent", duplicates_skipped: duplicates.length });
+            } else {
+              failedCount++;
+              await env.DB.prepare("UPDATE submissions SET email_error = ? WHERE id = ?")
+                .bind(emailRes.error, row.id)
+                .run();
+              details.push({ id: row.id, form_type: row.form_type, rule: subjectPrefix, nombre: row.nombre, correo: row.correo, status: "failed", error: emailRes.error });
+            }
+
+            if (i < batch.length - 1) {
+              await new Promise((r) => setTimeout(r, 300));
+            }
+          }
+
+          const remaining = Math.max(0, uniqueEntries.length - batch.length);
+          await logAudit(
+            env.DB,
+            user,
+            "bulk_resend_failed",
+            "submissions",
+            "",
+            `Reenvío masivo: ${sentCount} enviados, ${skippedDupes} duplicados omitidos, ${failedCount} fallidos (${remaining} restantes)`,
+            { sentCount, skippedDupes, failedCount, remaining }
+          );
+
+          return json({
+            ok: true,
+            sent: sentCount,
+            failed: failedCount,
+            duplicates_skipped: skippedDupes,
+            remaining,
+            details,
+          });
         }
 
         // POST /api/admin/submissions/:id/resend
@@ -893,6 +1090,18 @@ export default {
       return json({ ok: false, error: "Ruta no encontrada." }, 404);
     } catch (err) {
       console.error(JSON.stringify({ event: "unhandled_error", path, message: err.message }));
+      if (path === "/api/submissions" && request.method === "POST") {
+        await notifyFailureAlert(env, {
+          submissionId: "N/A",
+          formType: "desconocido",
+          ruleLabel: "Error de servidor",
+          nombre: "",
+          empresa: "",
+          correo: "",
+          recipients: [],
+          error: err.message || "Error interno inesperado",
+        });
+      }
       return json({ ok: false, error: "Error interno del servidor.", detail: err.message }, 500);
     }
   },

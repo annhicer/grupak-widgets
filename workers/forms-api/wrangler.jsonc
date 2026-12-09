@@ -17,6 +17,7 @@
     }
   ],
   "vars": {
-    "FROM_EMAIL": "Grupak Web <notificaciones@grupak.com.mx>"
+    "FROM_EMAIL": "Grupak Web <notificaciones@grupak.com.mx>",
+    "ALERT_EMAILS": "jorge@vexusagency.com,molivar@grupak.com.mx"
   }
 }

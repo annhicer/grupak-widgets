@@ -258,7 +258,10 @@
       </div>
       <div id="failed-banner" class="alert-banner hidden">
         <span id="failed-banner-text"></span>
-        <button class="btn btn-danger btn-sm" id="filter-failed-btn">Ver envíos fallidos</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="filter-failed-btn">Ver envíos fallidos</button>
+          <button class="btn btn-danger btn-sm admin-only hidden" id="bulk-resend-btn">Reenviar fallidos (sin duplicados)</button>
+        </div>
       </div>
 
       <!-- TAB: SUBMISSIONS -->
@@ -279,6 +282,7 @@
               <option value="">Todos</option>
               <option value="sent">Enviado</option>
               <option value="failed">Fallido</option>
+              <option value="duplicate_skipped">Duplicado omitido</option>
             </select>
           </div>
           <div class="field" style="margin:0">
@@ -701,7 +705,7 @@
             tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No hay registros con estos filtros.</td></tr>';
           } else {
             const typeLabel = { contacto: "Cotización", proveedor: "Proveedor", trabajo: "Bolsa de trabajo" };
-            const emailLabel = { sent: "Enviado", failed: "Fallido", pending: "Pendiente" };
+            const emailLabel = { sent: "Enviado", failed: "Fallido", pending: "Pendiente", duplicate_skipped: "Duplicado" };
             tbody.innerHTML = data.items.map(it => {
               const detail = it.form_type === "contacto"
                 ? (it.producto || "-")
@@ -747,6 +751,39 @@
         loadSubmissions();
       });
       $("filter-failed-btn").addEventListener("click", () => { $("f-email").value = "failed"; offset = 0; loadSubmissions(); });
+      $("bulk-resend-btn").addEventListener("click", async () => {
+        const btn = $("bulk-resend-btn");
+        btn.disabled = true;
+        try {
+          const preview = await api("/api/admin/submissions/resend-failed", { method: "POST", body: JSON.stringify({ dry_run: true }) });
+          if (!preview.unique_count) {
+            toast("No hay envíos fallidos pendientes.");
+            return;
+          }
+          const ok = confirm(
+            `Se encontraron ${preview.total_failed} registros fallidos.\n\n` +
+            `Al deduplicar por correo y área, se reenviarán ${preview.unique_count} solicitudes únicas y se marcarán ${preview.duplicates_count} reintentos duplicados como omitidos.\n\n¿Deseas continuar?`
+          );
+          if (!ok) return;
+          let totalSent = 0, totalSkipped = 0, totalFailed = 0, remaining = preview.unique_count;
+          while (remaining > 0) {
+            btn.textContent = `Reenviando... (${totalSent}/${preview.unique_count})`;
+            const res = await api("/api/admin/submissions/resend-failed", { method: "POST", body: JSON.stringify({ limit: 15 }) });
+            totalSent += res.sent || 0;
+            totalSkipped += res.duplicates_skipped || 0;
+            totalFailed += res.failed || 0;
+            remaining = res.remaining || 0;
+            if ((res.sent || 0) === 0 && (res.failed || 0) > 0) break;
+          }
+          toast(`Listo: ${totalSent} enviados, ${totalSkipped} duplicados omitidos${totalFailed ? `, ${totalFailed} fallidos` : ""}.`);
+          loadSubmissions();
+        } catch (err) {
+          toast("Error en reenvío masivo: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Reenviar fallidos (sin duplicados)";
+        }
+      });
       $("btn-refresh").addEventListener("click", loadSubmissions);
       $("pag-prev").addEventListener("click", () => { offset = Math.max(0, offset - LIMIT); loadSubmissions(); });
       $("pag-next").addEventListener("click", () => { offset += LIMIT; loadSubmissions(); });
