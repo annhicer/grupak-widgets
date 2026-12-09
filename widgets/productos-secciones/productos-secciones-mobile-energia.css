@@ -27,7 +27,7 @@
     display: flex !important;
     flex-direction: column;
     gap: 28px;
-    padding: 24px clamp(16px, 5.13vw, 20px) 100px !important;
+    padding: 24px clamp(16px, 5.13vw, 20px) 32px !important;
     overflow: hidden !important;
     opacity: 1 !important;
     background: #f9fafb !important;

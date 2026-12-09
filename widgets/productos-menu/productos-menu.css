@@ -341,6 +341,14 @@
 
 /* En tablets verticales y móviles (<= 768px), pasamos a diseño stacked para evitar colisiones */
 @media (max-width: 768px) {
+    .gpk-products-section {
+        padding: 28px 24px 48px;
+    }
+
+    .gpk-products-header-title {
+        margin-bottom: 28px;
+    }
+
     .gpk-product-content {
         padding: 20px 40px;
         flex-direction: column;
@@ -388,7 +396,11 @@
 /* Ajustes finos para celulares muy pequeños (<= 576px) */
 @media (max-width: 576px) {
     .gpk-products-section {
-        padding: 40px 16px;
+        padding: 20px 16px 36px;
+    }
+
+    .gpk-products-header-title {
+        margin-bottom: 24px;
     }
 
     .gpk-product-item {

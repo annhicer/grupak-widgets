@@ -8,7 +8,7 @@
     const baseURL = isLocalhost
         ? "widgets/productos-menu"
         : "https://grupak-widgets.pages.dev/widgets/productos-menu";
-    const assetVersion = "20261110-energia-update";
+    const assetVersion = "20261209-mobile-gap";
 
     // 1. Inject CSS stylesheet dynamically if not already present
     if (!document.getElementById("gpk-menu-styles")) {
