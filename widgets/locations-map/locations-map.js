@@ -63,7 +63,7 @@
                 category: 'Corporativo',
                 categoryClass: 'corporativo',
                 address: 'Avenida Paseo de la Reforma #115, Lomas de Chapultepec, Miguel Hidalgo, C.P. 11000, CDMX',
-                phone: '55 2581 0700',
+                phone: '+52 (55) 2581-0700',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/corporativo.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Avenida+Paseo+de+la+Reforma+115+Lomas+de+Chapultepec+Miguel+Hidalgo+11000+CDMX',
                 lat: 19.4294,
@@ -75,7 +75,7 @@
                 category: 'Planta',
                 categoryClass: 'planta-papel',
                 address: 'Calle Cuatro Norte 302, Parque Industrial Toluca 2000, C.P. 50200 Toluca de Lerdo, Estado de México.',
-                phone: '55 2581 0700',
+                phone: '+52 (55) 2581-0700',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Planta Toluca.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Calle+Cuatro+Norte+302+Parque+Industrial+Toluca+2000+50200+Toluca+Estado+de+Mexico',
                 lat: 19.3071,
@@ -87,7 +87,7 @@
                 category: 'Planta',
                 categoryClass: 'planta-papel',
                 address: 'Av. Atlacomulco 117 A, Chapultepec, C.P. 62450, Cuernavaca, Morelos.',
-                phone: '55 2581 0700',
+                phone: '+52 (55) 2581-0700',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Planta Cuernavaca.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Av+Atlacomulco+117+A+Chapultepec+62450+Cuernavaca+Morelos',
                 lat: 18.9317,
@@ -99,7 +99,7 @@
                 category: 'Planta',
                 categoryClass: 'planta-papel',
                 address: 'Carretera Federal Pachuca CD. Sahagún tramo Cd. Sahagún Emiliano Zapata Km. 20, Emiliano Zapata, C.P. 43960, Hidalgo.',
-                phone: '55 2581 0700',
+                phone: '+52 (55) 2581-0700',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Planta Hidalgo  Empaques digital.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Carretera+Federal+Pachuca+Ciudad+Sahagun+Tramo+Ciudad+Sahagun+Emiliano+Zapata+Km+20+43960+Hidalgo',
                 lat: 19.8440,
@@ -107,11 +107,11 @@
             },
             {
                 id: 'abastecimiento-cdmx',
-                name: 'Abastecedora CDMX',
+                name: 'Abastecedora CDMX (Coacalco)',
                 category: 'Abastecedora',
                 categoryClass: 'abastecimiento',
                 address: 'Calle Prol. José López Bonaga, fracción 1 No. Ext 57 Manzana única Int. 24B, San Lorenzo Tetlixtac, Coacalco de Berriozábal Edo. de Méx. C.P. 55718',
-                phone: '55 2581 0700',
+                phone: '55 5154 0574',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Abastecimientos CDMX.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Prolongacion+Jose+Lopez+Bonaga+57+San+Lorenzo+Tetlixtac+55718+Coacalco+Estado+de+Mexico',
                 lat: 19.6268,
@@ -123,7 +123,7 @@
                 category: 'Abastecedora',
                 categoryClass: 'abastecimiento',
                 address: 'Resurrección Oriente No. 17, Col. Industrial Resurrección C.P. 72228 Puebla, Puebla.',
-                phone: '55 2581 0700',
+                phone: '221 272 0194',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Abastecimientos Puebla.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Resurreccion+Oriente+17+Industrial+Resurreccion+72228+Puebla+Puebla',
                 lat: 19.0465,
@@ -135,7 +135,7 @@
                 category: 'Abastecedora',
                 categoryClass: 'abastecimiento',
                 address: 'Ebanistas 10, Industrial Xhala, C.P. 54714 Cuautitlán Izcalli; Edo. de México.',
-                phone: '55 2581 0700',
+                phone: '55 8050 7629',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Abastecimientos Cuatitlan.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ebanistas+10+Industrial+Xhala+54714+Cuautitlan+Izcalli+Estado+de+Mexico',
                 lat: 19.6452,
@@ -147,7 +147,7 @@
                 category: 'Abastecedora',
                 categoryClass: 'abastecimiento',
                 address: 'Acceso II 4, Parque Industrial Benito Juárez, C.P. 76120 Querétaro, Qro.',
-                phone: '55 2581 0700',
+                phone: '442 186 3048',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Abastecimientos Queretaro.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Acceso+II+4+Parque+Industrial+Benito+Juarez+76120+Queretaro+Queretaro',
                 lat: 20.5975,
@@ -159,7 +159,7 @@
                 category: 'Abastecedora',
                 categoryClass: 'abastecimiento',
                 address: 'Carretera 57, 3990 Blvr. San Luis, Industrial San Luis, 78395 San Luis, S.L.P.',
-                phone: '55 2581 0700',
+                phone: '444 126 7208',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Abastecimientos San Luis Potosi.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Carretera+57+3990+Boulevard+San+Luis+Industrial+San+Luis+78395+San+Luis+Potosi',
                 lat: 22.0915,
@@ -171,7 +171,7 @@
                 category: 'Abastecedora',
                 categoryClass: 'abastecimiento',
                 address: 'Calle San Antonio No. 36. Colonia Reforma, San Mateo Atenco. Edo de Mex. CP 52120',
-                phone: '55 2581 0700',
+                phone: '722 261 8660',
                 imageUrl: 'widgets/locations-map/images/ubicaciones/Abastecimientos Toluca.webp',
                 mapUrl: 'https://www.google.com/maps/search/?api=1&query=Calle+San+Antonio+36+Colonia+Reforma+San+Mateo+Atenco+52120+Estado+de+Mexico',
                 lat: 19.2718,
@@ -377,9 +377,15 @@
             });
         }
 
+        function formatTelHref(phone) {
+            const digits = String(phone || '').replace(/\D/g, '');
+            if (!digits) return '#';
+            return digits.startsWith('52') ? `tel:+${digits}` : `tel:+52${digits}`;
+        }
+
         // Construye el HTML del popup (mismo diseño/información que el original)
         function buildPopupHtml(loc) {
-            const phoneClean = loc.phone.replace(/\s/g, '');
+            const telHref = formatTelHref(loc.phone);
             const img = resolveImagePath(loc.imageUrl);
             const fallback = resolveImagePath('widgets/locations-map/images/dji-aerial.webp');
             const addressIcon = resolveImagePath('widgets/locations-map/images/icon-address.svg');
@@ -403,7 +409,7 @@
                     </div>
                     <div class="popup-detail">
                         <img class="popup-detail-icon" src="${phoneIcon}" alt="Teléfono" aria-hidden="true">
-                        <span class="popup-detail-text"><a href="tel:+52${phoneClean}">${escapeHtml(loc.phone)}</a></span>
+                        <span class="popup-detail-text"><a href="${telHref}">${escapeHtml(loc.phone)}</a></span>
                     </div>
                     <div class="popup-hours">
                         <span class="status-dot" aria-hidden="true"></span>
@@ -532,6 +538,7 @@
                             <span class="location-badge ${loc.categoryClass}">${escapeHtml(locCategoryName(loc))}</span>
                         </div>
                         <p class="location-address">${escapeHtml(loc.address)}</p>
+                        <p class="location-phone" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#5f9d2f;">Tel: <a href="${formatTelHref(loc.phone)}" onclick="event.stopPropagation()" style="color:#5f9d2f;text-decoration:none;">${escapeHtml(loc.phone)}</a></p>
                     </div>
                 </article>
             `).join('');
