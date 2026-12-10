@@ -717,7 +717,7 @@
               return `<tr>
                 <td style="white-space:nowrap">${esc(it.created_at.slice(0, 16))}<div class="muted">${esc(it.lang.toUpperCase())}</div></td>
                 <td><span class="badge b-${esc(it.form_type)}">${esc(typeLabel[it.form_type] || it.form_type)}</span></td>
-                <td><strong>${esc(it.nombre)}</strong><div class="muted">${esc(it.empresa || it.correo)}</div><div class="muted">${esc(it.telefono)}</div></td>
+                <td><strong>${esc(it.nombre)}</strong><div class="muted">${esc(it.empresa || it.correo)}</div>${it.giro_industria ? `<div class="muted">${esc(it.giro_industria)}</div>` : ""}<div class="muted">${esc(it.telefono)}</div></td>
                 <td>${esc(detail)}<div class="muted">${esc(it.estado || it.pais || "")}</div></td>
                 <td style="max-width:210px"><div title="${esc(toList.join(', '))}">${esc(toSummary)}</div><div class="muted">${esc(it.matched_rule_label)}</div></td>
                 <td><span class="badge b-${esc(it.email_status)}">${esc(emailLabel[it.email_status] || it.email_status)}</span></td>
@@ -822,10 +822,11 @@
           $("dm-title").textContent = `${item.nombre} ${item.empresa ? "· " + item.empresa : ""}`;
           $("dm-sub").textContent = `${item.id} · ${item.created_at} UTC · Regla: ${item.matched_rule_label}`;
 
-          const payloadEntries = Object.entries(item.payload || {}).filter(([k, v]) => k !== "_gotcha" && v !== "" && v !== null && v !== undefined);
+          const payloadEntries = Object.entries(item.payload || {}).filter(([k, v]) => !["_gotcha", "_elapsed_ms", "website_url", "asunto_trap"].includes(k) && v !== "" && v !== null && v !== undefined);
+          const fieldNameMap = { giro_industria: "Giro o industria", producto_interes_nombre: "Producto de interés", correo_principal: "Correo principal", telefono_principal: "Teléfono principal", telefono_movil: "Teléfono móvil", ubicacion_interes: "Ubicación de interés", area_interes: "Área de interés" };
           const fieldsHtml = payloadEntries.map(([k, v]) => `
             <div class="detail-item">
-              <div class="detail-k">${esc(k.replace(/_/g, " "))}</div>
+              <div class="detail-k">${esc(fieldNameMap[k] || k.replace(/_/g, " "))}</div>
               <div class="detail-v">${esc(typeof v === "boolean" ? (v ? "Sí" : "No") : v)}</div>
             </div>
           `).join("");

@@ -49,6 +49,19 @@
                     <label for="contacto-puesto">Puesto dentro de la empresa *</label>
                     <input id="contacto-puesto" type="text" name="puesto" required autocomplete="organization-title">
                 </div>
+                <div class="gpk-field gpk-full">
+                    <label for="contacto-giro">Giro o industria *</label>
+                    <select id="contacto-giro" name="giro_industria" required>
+                        <option value="" disabled selected>Selecciona una opción</option>
+                        <option value="Alimentos y bebidas">Alimentos y bebidas</option>
+                        <option value="Agroindustria y exportación">Agroindustria y exportación</option>
+                        <option value="Manufactura y automotriz">Manufactura y automotriz</option>
+                        <option value="Comercio electrónico">Comercio electrónico</option>
+                        <option value="Autoservicio y retail">Autoservicio y retail</option>
+                        <option value="Empaque y papel">Empaque y papel</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
                 <div class="gpk-phone-row">
                     <div class="gpk-field">
                         <label for="contacto-telefono">Teléfono principal *</label>
@@ -71,9 +84,15 @@
                     <label for="contacto-pais">País *</label>
                     <select id="contacto-pais" name="pais" required>
                         <option value="" disabled selected>Selecciona una opción</option>
-                        <option>México</option>
-                        <option>Estados Unidos</option>
-                        <option>Otro</option>
+                        <option value="México">México</option>
+                        <option value="Estados Unidos">Estados Unidos</option>
+                        <option value="Canadá">Canadá</option>
+                        <option value="Guatemala">Guatemala</option>
+                        <option value="Colombia">Colombia</option>
+                        <option value="Chile">Chile</option>
+                        <option value="Perú">Perú</option>
+                        <option value="España">España</option>
+                        <option value="Otro">Otro</option>
                     </select>
                 </div>
                 <div class="gpk-field">
@@ -182,7 +201,10 @@
                 reciclado por lo que no participa en ningún programa de apoyo económico gubernamental. Evite ser víctima
                 de fraude, no se deje engañar.</p>
 
-            <button type="submit" class="gpk-submit">Enviar mensaje</button>
+            <div class="gpk-submit-row">
+                <button type="submit" class="gpk-submit">Enviar mensaje</button>
+                <p class="gpk-submit-note">Atendemos principalmente el centro de México. Pedido mínimo: 5,000 piezas por modelo.</p>
+            </div>
             <div class="gpk-status" role="status"></div>
         </form>
 
@@ -280,9 +302,15 @@
                     <label for="proveedor-pais">País *</label>
                     <select id="proveedor-pais" name="pais" required>
                         <option value="" disabled selected>Selecciona una opción</option>
-                        <option>México</option>
-                        <option>Estados Unidos</option>
-                        <option>Otro</option>
+                        <option value="México">México</option>
+                        <option value="Estados Unidos">Estados Unidos</option>
+                        <option value="Canadá">Canadá</option>
+                        <option value="Guatemala">Guatemala</option>
+                        <option value="Colombia">Colombia</option>
+                        <option value="Chile">Chile</option>
+                        <option value="Perú">Perú</option>
+                        <option value="España">España</option>
+                        <option value="Otro">Otro</option>
                     </select>
                 </div>
                 <div class="gpk-field">

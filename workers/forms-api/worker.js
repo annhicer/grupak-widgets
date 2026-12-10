@@ -20,6 +20,7 @@ const FIELD_LABELS = {
   nombre_completo: "Nombre completo",
   empresa: "Empresa",
   nombre_empresa: "Empresa",
+  giro_industria: "Giro o industria",
   puesto: "Puesto",
   telefono_principal: "Teléfono principal",
   ext: "Extensión",
@@ -180,6 +181,44 @@ async function logAudit(db, user, action, targetType, targetId, summary, details
   }
 }
 
+// --- Anti-bot helpers ---
+function looksLikeBotGibberish(val) {
+  const s = String(val || "").trim();
+  if (!s || /\s/.test(s) || s.length < 14) return false;
+  if (!/^[A-Za-z0-9]+$/.test(s)) return false;
+  let caseSwitches = 0;
+  for (let i = 1; i < s.length; i++) {
+    const prevUpper = /[A-Z]/.test(s[i - 1]);
+    const currUpper = /[A-Z]/.test(s[i]);
+    if (prevUpper !== currUpper) caseSwitches++;
+  }
+  if (caseSwitches >= 4) return true;
+  if (/[bcdfghjklmnpqrstvwxyz]{6,}/i.test(s)) return true;
+  return false;
+}
+
+function isBotSubmission(payload) {
+  if (payload._gotcha && String(payload._gotcha).trim() !== "") return "honeypot";
+  if (payload.website_url && String(payload.website_url).trim() !== "") return "honeypot";
+  if (payload.asunto_trap && String(payload.asunto_trap).trim() !== "") return "honeypot";
+  if (payload._elapsed_ms !== undefined && payload._elapsed_ms !== "") {
+    const elapsed = Number(payload._elapsed_ms);
+    if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < 1500) return "too_fast";
+  }
+  const fieldsToCheck = [
+    payload.nombre,
+    payload.apellido,
+    payload.nombre_completo,
+    payload.empresa,
+    payload.nombre_empresa,
+    payload.puesto,
+    payload.asunto,
+    payload.comentarios,
+  ];
+  if (fieldsToCheck.some((v) => looksLikeBotGibberish(v))) return "gibberish";
+  return "";
+}
+
 // --- Routing Rule Evaluation ---
 function normalizeStr(val) {
   return String(val || "")
@@ -215,7 +254,7 @@ function buildEmailHtml(submissionId, formType, ruleLabel, payload, attachmentNa
     trabajo: "Solicitud de Bolsa de Trabajo",
   };
   const title = formTitles[formType] || "Nuevo contacto web";
-  const skipKeys = new Set(["_gotcha", "consent_text", "source", "campaign_id", "campaign_name"]);
+  const skipKeys = new Set(["_gotcha", "_elapsed_ms", "website_url", "asunto_trap", "consent_text", "source", "campaign_id", "campaign_name"]);
   const rows = Object.entries(payload)
     .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== "")
     .map(([k, v]) => {
@@ -425,7 +464,9 @@ export default {
           payload = await request.json().catch(() => ({}));
         }
 
-        if (payload._gotcha && String(payload._gotcha).trim() !== "") {
+        const botReason = isBotSubmission(payload);
+        if (botReason) {
+          console.log(JSON.stringify({ event: "bot_submission_blocked", reason: botReason, form_type: payload.form_type || "" }));
           return json({ ok: true, id: "ignored", email_sent: true });
         }
 
@@ -448,6 +489,7 @@ export default {
         const lang = String(payload.lang || "es").trim().toLowerCase() === "en" ? "en" : "es";
 
         if (!nombre || !correo) return json({ ok: false, error: "Nombre y correo electrónico son obligatorios." }, 400);
+        if (normalizeStr(pais) === "mexico" && !estado) return json({ ok: false, error: "Selecciona un estado de México." }, 400);
         if (formType === "contacto" && !producto) return json({ ok: false, error: "Selecciona un producto de interés." }, 400);
         if (formType === "trabajo" && !ubicacion) return json({ ok: false, error: "Selecciona una ubicación de interés." }, 400);
 
@@ -589,7 +631,8 @@ export default {
             `SELECT id, created_at, form_type, lang, nombre, empresa, correo, telefono, pais, estado,
                     producto, categoria, especialidad, ubicacion, area, matched_rule_id, matched_rule_label,
                     routed_to, email_status, email_error, lead_status, notes, attachment_name, attachment_size,
-                    landing_url, utm_source, utm_medium, utm_campaign
+                    landing_url, utm_source, utm_medium, utm_campaign,
+                    json_extract(payload_json, '$.giro_industria') as giro_industria
              FROM submissions ${clause} ORDER BY created_at DESC LIMIT ? OFFSET ?`
           )
             .bind(...params, limit, offset)
@@ -616,7 +659,7 @@ export default {
             .all();
 
           const headers = [
-            "ID", "Fecha (UTC)", "Formulario", "Idioma", "Nombre", "Empresa", "Correo", "Teléfono",
+            "ID", "Fecha (UTC)", "Formulario", "Idioma", "Nombre", "Empresa", "Giro o industria", "Correo", "Teléfono",
             "País", "Estado", "Producto", "Categoría", "Especialidad", "Ubicación", "Área",
             "Regla aplicada", "Correos destino", "Estatus correo", "Estatus lead", "Notas",
             "Adjunto", "UTM Source", "UTM Medium", "UTM Campaign", "Detalle completo (JSON)"
@@ -624,9 +667,11 @@ export default {
           const items = rows.results || [];
           const lines = [headers.map(csvCell).join(",")];
           for (const r of items) {
+            let giro = "";
+            try { giro = JSON.parse(r.payload_json || "{}").giro_industria || ""; } catch {}
             lines.push(
               [
-                r.id, r.created_at, r.form_type, r.lang, r.nombre, r.empresa, r.correo, r.telefono,
+                r.id, r.created_at, r.form_type, r.lang, r.nombre, r.empresa, giro, r.correo, r.telefono,
                 r.pais, r.estado, r.producto, r.categoria, r.especialidad, r.ubicacion, r.area,
                 r.matched_rule_label, JSON.parse(r.routed_to || "[]").join("; "), r.email_status,
                 r.lead_status, r.notes, r.attachment_name, r.utm_source, r.utm_medium, r.utm_campaign, r.payload_json

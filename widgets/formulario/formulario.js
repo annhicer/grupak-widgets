@@ -12,16 +12,17 @@
         : "https://grupak-widgets.pages.dev/widgets/formulario";
 
     var WEBHOOK_URL = "https://grupak-forms-api.jorge-1d8.workers.dev/api/submissions";
-    var ASSET_VERSION = "20261130-v1";
+    var ASSET_VERSION = "20261210-v2";
     var isEnglish = false;
+    var formLoadedAt = Date.now();
     var WHATSAPP_CONSENT_TEXT = "Acepto recibir mensajes de WhatsApp de Grupak relacionados con mi solicitud de cotización y entiendo que puedo solicitar dejar de recibirlos.";
     var WHATSAPP_CONSENT_TEXT_EN = "I agree to receive WhatsApp messages from Grupak regarding my quote request and understand I can opt out at any time.";
 
-    var MX_STATES = "Aguascalientes,Baja California,Baja California Sur,Campeche,Chiapas,Chihuahua,Ciudad de Mexico,Coahuila,Colima,Durango,Estado de Mexico,Guanajuato,Guerrero,Hidalgo,Jalisco,Michoacan,Morelos,Nayarit,Nuevo Leon,Oaxaca,Puebla,Queretaro,Quintana Roo,San Luis Potosi,Sinaloa,Sonora,Tabasco,Tamaulipas,Tlaxcala,Veracruz,Yucatan,Zacatecas".split(",");
+    var MX_STATES = "Aguascalientes,Baja California,Baja California Sur,Campeche,Chiapas,Chihuahua,Ciudad de México,Coahuila,Colima,Durango,Estado de México,Guanajuato,Guerrero,Hidalgo,Jalisco,Michoacán,Morelos,Nayarit,Nuevo León,Oaxaca,Puebla,Querétaro,Quintana Roo,San Luis Potosí,Sinaloa,Sonora,Tabasco,Tamaulipas,Tlaxcala,Veracruz,Yucatán,Zacatecas".split(",");
     var US_STATES = "Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming".split(",");
 
-    var MINIMUMS_NOTE = "Trabajamos con volúmenes industriales. La cantidad mínima para cotización de cajas de cartón corrugado es de 1 tonelada. Si tu requerimiento es menor, te recomendamos contactar a un distribuidor local.";
-    var MINIMUMS_NOTE_EN = "We operate with industrial production volumes. The minimum order quantity for corrugated cardboard box quotes is 1 metric ton. If your requirement is below this threshold, we recommend contacting a local distributor.";
+    var MINIMUMS_NOTE = "Atendemos principalmente el centro de México. Pedido mínimo: 5,000 piezas por modelo en cajas y empaques, o volúmenes industriales en rollos de papel y lámina.";
+    var MINIMUMS_NOTE_EN = "We primarily serve central Mexico. Minimum order: 5,000 units per model for corrugated boxes, or industrial volumes for paper rolls and sheets.";
 
     var PRODUCT_SPECS_EN = {
         papel: {
@@ -162,7 +163,7 @@
         var link = document.createElement("link");
         link.id = "gpk-formulario-styles";
         link.rel = "stylesheet";
-        link.href = baseURL + "/formulario.css";
+        link.href = baseURL + "/formulario.css?v=" + ASSET_VERSION;
         document.head.appendChild(link);
     }
 
@@ -441,36 +442,44 @@
         var country = form.querySelector('select[name="pais"]');
         var stateSelect = form.querySelector(".gpk-estado-select");
         var stateText = form.querySelector(".gpk-estado-text");
+        var stateLabel = stateSelect && stateSelect.closest(".gpk-field") ? stateSelect.closest(".gpk-field").querySelector("label") : null;
         if (!country || !stateSelect || !stateText) return;
 
-        country.addEventListener("change", function () {
+        function syncCountryState() {
             var val = country.value;
-            if (val === "Otro") {
-                stateSelect.style.display = "none";
-                stateSelect.disabled = true;
-                stateSelect.required = false;
-                stateSelect.name = "estado_select";
+            var isMx = val === "México" || val === "Mexico";
+            var isUs = val === "Estados Unidos" || val === "United States";
 
-                stateText.style.display = "block";
-                stateText.disabled = false;
-                stateText.required = true;
-                stateText.name = "estado";
+            if (isMx || isUs) {
+                stateText.style.display = "none";
+                stateText.disabled = true;
+                stateText.required = false;
+                stateText.name = "estado_texto";
                 stateText.value = "";
+
+                stateSelect.style.display = "block";
+                stateSelect.disabled = false;
+                stateSelect.required = true;
+                stateSelect.name = "estado";
+                if (stateLabel) stateLabel.textContent = isEnglish ? "State / Province *" : "Estado / Provincia *";
+                fillStateOptions(stateSelect, isMx ? MX_STATES : US_STATES);
                 return;
             }
 
-            stateText.style.display = "none";
-            stateText.disabled = true;
-            stateText.required = false;
-            stateText.name = "estado_texto";
-            stateText.value = "";
+            stateSelect.style.display = "none";
+            stateSelect.disabled = true;
+            stateSelect.required = false;
+            stateSelect.name = "estado_select";
 
-            stateSelect.style.display = "block";
-            stateSelect.disabled = false;
-            stateSelect.required = true;
-            stateSelect.name = "estado";
-            fillStateOptions(stateSelect, (val === "México" || val === "Mexico") ? MX_STATES : US_STATES);
-        });
+            stateText.style.display = "block";
+            stateText.disabled = false;
+            stateText.required = false;
+            stateText.name = "estado";
+            stateText.value = "";
+            if (stateLabel) stateLabel.textContent = isEnglish ? "State / Province" : "Estado / Provincia";
+        }
+
+        country.addEventListener("change", syncCountryState);
     }
 
     function fillStateOptions(select, list) {
@@ -526,6 +535,7 @@
         var payload = {
             form_type: formType,
             lang: isEnglish ? "en" : "es",
+            _elapsed_ms: Math.max(0, Date.now() - formLoadedAt),
             landing_url: window.location.href,
             referrer_url: document.referrer || "",
             utm_source: params.get("utm_source") || "",
@@ -579,7 +589,7 @@
                 : "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
             var honeypot = form.querySelector('[name="_gotcha"]');
-            if (honeypot && honeypot.value) {
+            if ((honeypot && honeypot.value) || (Date.now() - formLoadedAt < 1800)) {
                 form.reset();
                 resetDynamicState(form);
                 showStatus(status, "ok", successMsg);

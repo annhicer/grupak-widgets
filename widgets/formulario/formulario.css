@@ -643,6 +643,26 @@
     opacity: 0.58;
 }
 
+.gpk-submit-row {
+    align-items: center;
+    display: grid;
+    gap: 12px 20px;
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 1.25fr);
+}
+
+.gpk-submit-note {
+    color: var(--gpk-form-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 0;
+}
+
+@media (max-width: 719px) {
+    .gpk-submit-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 .gpk-status {
     display: none;
     font-size: 14px;
