@@ -267,6 +267,24 @@
     function openRequestedTab(widget) {
         var params = new URLSearchParams(window.location.search);
         var target = params.get("gpkForm");
+        var productoParam = (params.get("producto") || params.get("product") || "").trim().toLowerCase();
+        var productAlias = {
+            lamina: "lamina",
+            laminas: "lamina",
+            sheets: "lamina",
+            papel: "papel",
+            paper: "papel",
+            cajas: "cajas",
+            boxes: "cajas",
+            grabado: "grabado",
+            grabados: "grabado",
+            tooling: "grabado"
+        };
+        var resolvedProduct = productAlias[productoParam] || "";
+
+        if (!target && resolvedProduct) {
+            target = "contacto";
+        }
 
         if (!target && window.location.hash) {
             var hash = window.location.hash.replace("#", "");
@@ -279,6 +297,14 @@
 
         if (target) {
             selectTab(widget, target, false);
+        }
+
+        if (resolvedProduct) {
+            var radio = widget.querySelector('[data-gpk-form="contacto"] input[name="producto_interes"][value="' + resolvedProduct + '"]');
+            if (radio) {
+                radio.checked = true;
+                radio.dispatchEvent(new Event("change", { bubbles: true }));
+            }
         }
     }
 
@@ -586,9 +612,32 @@
                 button.textContent = label;
             }
 
+            function trackFormLead(data) {
+                var formType = payload.form_type || form.getAttribute("data-gpk-form") || "contacto";
+                var contentName = payload.producto_interes_nombre || payload.producto_interes || payload.ubicacion_interes || payload.categoria || formType;
+                try {
+                    if (typeof window.fbq === "function") {
+                        window.fbq("track", "Lead", {
+                            content_category: formType,
+                            content_name: contentName
+                        });
+                    }
+                } catch (e) {}
+                try {
+                    window.dataLayer = window.dataLayer || [];
+                    window.dataLayer.push({
+                        event: "gpk_form_submit",
+                        form_type: formType,
+                        producto: contentName,
+                        submission_id: (data && data.id) ? data.id : ""
+                    });
+                } catch (e) {}
+            }
+
             function handleResponse(res) {
                 return res.json().catch(function () { return {}; }).then(function (data) {
                     if (res.ok && data && data.ok === true && data.email_sent !== false) {
+                        trackFormLead(data);
                         applyStatus("ok", successMsg);
                         return;
                     }

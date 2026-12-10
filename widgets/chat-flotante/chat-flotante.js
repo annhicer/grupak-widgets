@@ -32,7 +32,32 @@
 
     ensureStyles();
     observer.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener("click", handleGlobalWhatsAppClick, true);
     reconcile();
+
+    function trackWhatsAppContact(source) {
+        try {
+            if (typeof window.fbq === "function") {
+                window.fbq("track", "Contact", {
+                    content_name: "WhatsApp",
+                    content_category: source || "whatsapp_link"
+                });
+            }
+        } catch (e) {}
+        try {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                event: "gpk_whatsapp_click",
+                whatsapp_source: source || "whatsapp_link"
+            });
+        } catch (e) {}
+    }
+
+    function handleGlobalWhatsAppClick(event) {
+        var link = event.target && event.target.closest ? event.target.closest('a[href*="wa.me"], a[href*="api.whatsapp.com"]') : null;
+        if (!link || link.getAttribute("data-gpk-tracked") === "1") return;
+        trackWhatsAppContact("whatsapp_link");
+    }
 
     function assetURL(relativePath) {
         return new URL(relativePath, widgetsBaseURL).href + "?v=" + assetVersion;
@@ -219,11 +244,13 @@
 
             // Navigation mappings for contact/form options
             if (actionName === "whatsapp") {
+                trackWhatsAppContact("chat_flotante");
                 var waURL = "https://wa.me/+525551823271";
                 var a = document.createElement("a");
                 a.href = waURL;
                 a.target = "_blank";
                 a.rel = "noopener noreferrer";
+                a.setAttribute("data-gpk-tracked", "1");
                 document.body.appendChild(a);
                 a.click();
                 if (a.parentNode) {
@@ -289,6 +316,7 @@
 
     function cleanupRuntime() {
         observer.disconnect();
+        document.removeEventListener("click", handleGlobalWhatsAppClick, true);
         if (window[controllerKey]) window[controllerKey].cleanup();
         window[controllerKey] = null;
         window[runtimeKey] = null;
