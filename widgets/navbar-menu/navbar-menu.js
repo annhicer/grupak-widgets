@@ -31,7 +31,7 @@
 
         var isEn = (
             (root && (root.getAttribute("data-lang") || (root.dataset && root.dataset.lang))) ||
-            (window.location.pathname.startsWith("/en") ? "en" : "es")
+            (/^\/en(\/|$)/i.test(window.location.pathname) ? "en" : "es")
         ).toLowerCase() === "en";
 
         var theme = root
@@ -120,7 +120,7 @@
 
         var isEn = (
             (root && (root.getAttribute("data-lang") || (root.dataset && root.dataset.lang))) ||
-            (window.location.pathname.startsWith("/en") ? "en" : "es")
+            (/^\/en(\/|$)/i.test(window.location.pathname) ? "en" : "es")
         ).toLowerCase() === "en";
 
         var usFlagSvg = '<svg class="gpk-navbar-menu__flag" viewBox="0 0 20 14" width="18" height="12" aria-hidden="true"><clipPath id="gpk-flag-us-clip"><rect width="20" height="14" rx="2"/></clipPath><g clip-path="url(#gpk-flag-us-clip)"><rect width="20" height="14" fill="#B22234"/><path d="M0 1.08h20v1.08H0zm0 2.15h20v1.08H0zm0 2.15h20v1.08H0zm0 2.15h20v1.08H0zm0 2.16h20v1.08H0zm0 2.15h20v1.08H0z" fill="#FFFFFF"/><rect width="8" height="7.54" fill="#3C3B6E"/><g fill="#FFFFFF" transform="scale(0.8) translate(0.6, 0.5)"><circle cx="2" cy="1.6" r="0.6"/><circle cx="5" cy="1.6" r="0.6"/><circle cx="8" cy="1.6" r="0.6"/><circle cx="3.5" cy="3.2" r="0.6"/><circle cx="6.5" cy="3.2" r="0.6"/><circle cx="2" cy="4.8" r="0.6"/><circle cx="5" cy="4.8" r="0.6"/><circle cx="8" cy="4.8" r="0.6"/><circle cx="3.5" cy="6.4" r="0.6"/><circle cx="6.5" cy="6.4" r="0.6"/><circle cx="2" cy="8" r="0.6"/><circle cx="5" cy="8" r="0.6"/><circle cx="8" cy="8" r="0.6"/></g></g></svg>';
@@ -271,7 +271,7 @@
         var root = document.getElementById("gpk-navbar-menu-root") || document.getElementById("grupak-navbar-menu-root");
         var isEn = (
             (root && (root.getAttribute("data-lang") || (root.dataset && root.dataset.lang))) ||
-            (window.location.pathname.startsWith("/en") ? "en" : "es")
+            (/^\/en(\/|$)/i.test(window.location.pathname) ? "en" : "es")
         ).toLowerCase() === "en";
 
         window.location.href = isEn ? "/en/home#productos" : "/#productos";

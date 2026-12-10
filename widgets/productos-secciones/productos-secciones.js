@@ -69,7 +69,7 @@
         if (attrLang) return attrLang.toLowerCase() === "en";
         const htmlLang = document.documentElement.lang;
         if (htmlLang && htmlLang.toLowerCase().startsWith("en")) return true;
-        return window.location.pathname.startsWith("/en");
+        return /^\/en(\/|$)/i.test(window.location.pathname);
     }
     const isEn = getIsEn();
 

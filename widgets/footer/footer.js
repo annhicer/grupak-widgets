@@ -29,7 +29,7 @@
 
         var isEn = (
             (root && (root.getAttribute("data-lang") || (root.dataset && root.dataset.lang))) ||
-            (window.location.pathname.startsWith("/en") ? "en" : "es")
+            (/^\/en(\/|$)/i.test(window.location.pathname) ? "en" : "es")
         ).toLowerCase() === "en";
 
         var htmlFile = isEn ? "/footer-en.html" : "/footer.html";
@@ -86,7 +86,7 @@
         var root = document.getElementById("gpk-footer-root");
         var isEn = (
             (root && (root.getAttribute("data-lang") || (root.dataset && root.dataset.lang))) ||
-            (window.location.pathname.startsWith("/en") ? "en" : "es")
+            (/^\/en(\/|$)/i.test(window.location.pathname) ? "en" : "es")
         ).toLowerCase() === "en";
 
         form.addEventListener("submit", function (event) {
@@ -147,7 +147,7 @@
         var root = document.getElementById("gpk-footer-root");
         var isEn = (
             (root && (root.getAttribute("data-lang") || (root.dataset && root.dataset.lang))) ||
-            (window.location.pathname.startsWith("/en") ? "en" : "es")
+            (/^\/en(\/|$)/i.test(window.location.pathname) ? "en" : "es")
         ).toLowerCase() === "en";
 
         window.location.href = isEn ? "/en/home#productos" : "/#productos";
