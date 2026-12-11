@@ -660,6 +660,19 @@
                 } catch (e) {}
                 try {
                     window.dataLayer = window.dataLayer || [];
+                    if (formType === "contacto") {
+                        window.dataLayer.push({
+                            event: "form_submit",
+                            form_type: formType,
+                            producto: contentName,
+                            giro_industria: payload.giro_industria || "",
+                            utm_source: payload.utm_source || "",
+                            utm_medium: payload.utm_medium || "",
+                            utm_campaign: payload.utm_campaign || "",
+                            gclid: payload.gclid || "",
+                            submission_id: (data && data.id) ? data.id : ""
+                        });
+                    }
                     window.dataLayer.push({
                         event: "gpk_form_submit",
                         form_type: formType,
@@ -668,6 +681,7 @@
                         utm_source: payload.utm_source || "",
                         utm_medium: payload.utm_medium || "",
                         utm_campaign: payload.utm_campaign || "",
+                        gclid: payload.gclid || "",
                         submission_id: (data && data.id) ? data.id : ""
                     });
                 } catch (e) {}
