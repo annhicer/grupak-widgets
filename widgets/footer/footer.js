@@ -224,4 +224,68 @@
             }
         }
     }
+
+    function initProductFaqAccordion() {
+        var items = document.querySelectorAll(".gpk-prod-faq-item");
+        if (!items || !items.length) return;
+
+        if (!document.getElementById("gpk-prod-faq-mobile-style")) {
+            var style = document.createElement("style");
+            style.id = "gpk-prod-faq-mobile-style";
+            style.textContent =
+                "@media (max-width: 767px) {" +
+                ".gpk-prod-faq-item { cursor: pointer; padding: 14px 16px !important; }" +
+                ".gpk-prod-faq-item .gpk-prod-faq-q { display: flex !important; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 0 !important; user-select: none; }" +
+                ".gpk-prod-faq-item .gpk-prod-faq-q::after { content: ''; flex: 0 0 9px; width: 9px; height: 9px; border-right: 2px solid #589328; border-bottom: 2px solid #589328; transform: rotate(45deg); transition: transform 200ms ease; margin-top: -3px; }" +
+                ".gpk-prod-faq-item.is-open .gpk-prod-faq-q::after { transform: rotate(-135deg); margin-top: 3px; }" +
+                ".gpk-prod-faq-item .gpk-prod-faq-a { display: none !important; margin-top: 10px !important; padding-top: 10px; border-top: 1px dashed #d8d8d8; }" +
+                ".gpk-prod-faq-item.is-open .gpk-prod-faq-a { display: block !important; }" +
+                "}";
+            document.head.appendChild(style);
+        }
+
+        items.forEach(function (item) {
+            if (item.dataset.gpkFaqReady === "true") return;
+            item.dataset.gpkFaqReady = "true";
+            var q = item.querySelector(".gpk-prod-faq-q");
+            if (!q) return;
+            q.setAttribute("role", "button");
+            q.setAttribute("tabindex", "0");
+            q.setAttribute("aria-expanded", "false");
+
+            function toggle() {
+                if (window.innerWidth > 767) return;
+                var willOpen = !item.classList.contains("is-open");
+                items.forEach(function (other) {
+                    if (other !== item) {
+                        other.classList.remove("is-open");
+                        var oq = other.querySelector(".gpk-prod-faq-q");
+                        if (oq) oq.setAttribute("aria-expanded", "false");
+                    }
+                });
+                item.classList.toggle("is-open", willOpen);
+                q.setAttribute("aria-expanded", willOpen ? "true" : "false");
+            }
+
+            item.addEventListener("click", function (ev) {
+                if (window.innerWidth > 767) return;
+                if (ev.target && ev.target.closest && ev.target.closest("a")) return;
+                toggle();
+            });
+
+            q.addEventListener("keydown", function (ev) {
+                if (ev.key === "Enter" || ev.key === " ") {
+                    if (window.innerWidth > 767) return;
+                    ev.preventDefault();
+                    toggle();
+                }
+            });
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initProductFaqAccordion);
+    } else {
+        initProductFaqAccordion();
+    }
 })();
