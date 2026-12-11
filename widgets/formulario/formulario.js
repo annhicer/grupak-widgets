@@ -648,34 +648,23 @@
             }
 
             function trackFormLead(data) {
-                var formType = payload.form_type || form.getAttribute("data-gpk-form") || "contacto";
-                var contentName = payload.producto_interes_nombre || payload.producto_interes || payload.ubicacion_interes || payload.categoria || formType;
+                var rawFormType = payload.form_type || form.getAttribute("data-gpk-form") || "contacto";
+                var trackedFormType = rawFormType === "trabajo" ? "bolsa_trabajo" : rawFormType;
+                var contentName = payload.producto_interes_nombre || payload.producto_interes || payload.ubicacion_interes || payload.categoria || trackedFormType;
                 try {
                     if (typeof window.fbq === "function") {
                         window.fbq("track", "Lead", {
-                            content_category: formType,
-                            content_name: contentName
+                            content_name: trackedFormType,
+                            content_category: contentName
                         });
                     }
                 } catch (e) {}
                 try {
                     window.dataLayer = window.dataLayer || [];
-                    if (formType === "contacto") {
-                        window.dataLayer.push({
-                            event: "form_submit",
-                            form_type: formType,
-                            producto: contentName,
-                            giro_industria: payload.giro_industria || "",
-                            utm_source: payload.utm_source || "",
-                            utm_medium: payload.utm_medium || "",
-                            utm_campaign: payload.utm_campaign || "",
-                            gclid: payload.gclid || "",
-                            submission_id: (data && data.id) ? data.id : ""
-                        });
-                    }
                     window.dataLayer.push({
-                        event: "gpk_form_submit",
-                        form_type: formType,
+                        event: "form_submit",
+                        form_type: trackedFormType,
+                        lang: isEnglish ? "en" : "es",
                         producto: contentName,
                         giro_industria: payload.giro_industria || "",
                         utm_source: payload.utm_source || "",
