@@ -30,17 +30,52 @@
         cleanup: cleanupRuntime
     };
 
+    var UTM_STORAGE_KEY = "gpk_utm_attribution";
+
+    function captureUtmAttribution() {
+        try {
+            var params = new URLSearchParams(window.location.search);
+            var keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"];
+            var incoming = {};
+            var hasAny = false;
+            keys.forEach(function (k) {
+                var v = (params.get(k) || "").trim();
+                if (v) {
+                    incoming[k] = v;
+                    hasAny = true;
+                }
+            });
+            var existing = {};
+            try { existing = JSON.parse(sessionStorage.getItem(UTM_STORAGE_KEY) || "{}"); } catch (e) {}
+            if (hasAny) {
+                incoming.landing_url = window.location.href;
+                incoming.referrer_url = document.referrer || existing.referrer_url || "";
+                incoming.captured_at = new Date().toISOString();
+                sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(Object.assign({}, existing, incoming)));
+                return Object.assign({}, existing, incoming);
+            }
+            return existing;
+        } catch (e) {
+            return {};
+        }
+    }
+
+    var currentAttribution = captureUtmAttribution();
+
     ensureStyles();
     observer.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener("click", handleGlobalWhatsAppClick, true);
     reconcile();
 
     function trackWhatsAppContact(source) {
+        var utm = captureUtmAttribution();
         try {
             if (typeof window.fbq === "function") {
                 window.fbq("track", "Contact", {
                     content_name: "WhatsApp",
-                    content_category: source || "whatsapp_link"
+                    content_category: source || "whatsapp_link",
+                    utm_source: utm.utm_source || "",
+                    utm_campaign: utm.utm_campaign || ""
                 });
             }
         } catch (e) {}
@@ -48,7 +83,12 @@
             window.dataLayer = window.dataLayer || [];
             window.dataLayer.push({
                 event: "gpk_whatsapp_click",
-                whatsapp_source: source || "whatsapp_link"
+                whatsapp_source: source || "whatsapp_link",
+                utm_source: utm.utm_source || "",
+                utm_medium: utm.utm_medium || "",
+                utm_campaign: utm.utm_campaign || "",
+                utm_content: utm.utm_content || "",
+                utm_term: utm.utm_term || ""
             });
         } catch (e) {}
     }

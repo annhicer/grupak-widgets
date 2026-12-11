@@ -529,20 +529,45 @@
         return el ? el.value.trim() : "";
     }
 
+    function getPersistedUtms() {
+        var stored = {};
+        try {
+            stored = JSON.parse(sessionStorage.getItem("gpk_utm_attribution") || "{}");
+        } catch (e) {}
+        var params = new URLSearchParams(window.location.search);
+        var keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"];
+        var merged = Object.assign({}, stored);
+        var updated = false;
+        keys.forEach(function (k) {
+            var v = (params.get(k) || "").trim();
+            if (v) {
+                merged[k] = v;
+                updated = true;
+            }
+        });
+        if (updated) {
+            merged.landing_url = window.location.href;
+            try { sessionStorage.setItem("gpk_utm_attribution", JSON.stringify(merged)); } catch (e) {}
+        }
+        return merged;
+    }
+
     function buildPayload(form) {
         var formType = form.getAttribute("data-gpk-form") || "";
-        var params = new URLSearchParams(window.location.search);
+        var utms = getPersistedUtms();
         var payload = {
             form_type: formType,
             lang: isEnglish ? "en" : "es",
             _elapsed_ms: Math.max(0, Date.now() - formLoadedAt),
-            landing_url: window.location.href,
-            referrer_url: document.referrer || "",
-            utm_source: params.get("utm_source") || "",
-            utm_medium: params.get("utm_medium") || "",
-            utm_campaign: params.get("utm_campaign") || "",
-            utm_content: params.get("utm_content") || "",
-            utm_term: params.get("utm_term") || ""
+            landing_url: utms.landing_url || window.location.href,
+            referrer_url: document.referrer || utms.referrer_url || "",
+            utm_source: utms.utm_source || "",
+            utm_medium: utms.utm_medium || "",
+            utm_campaign: utms.utm_campaign || "",
+            utm_content: utms.utm_content || "",
+            utm_term: utms.utm_term || "",
+            gclid: utms.gclid || "",
+            fbclid: utms.fbclid || ""
         };
 
         var elements = form.querySelectorAll("input, select, textarea");
@@ -639,6 +664,10 @@
                         event: "gpk_form_submit",
                         form_type: formType,
                         producto: contentName,
+                        giro_industria: payload.giro_industria || "",
+                        utm_source: payload.utm_source || "",
+                        utm_medium: payload.utm_medium || "",
+                        utm_campaign: payload.utm_campaign || "",
                         submission_id: (data && data.id) ? data.id : ""
                     });
                 } catch (e) {}
